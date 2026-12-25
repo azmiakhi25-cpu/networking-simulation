@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Networking Simulation — হাতে-কলমে নেটওয়ার্কিং</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef4ec; --panel:#ffffff; --panel2:#f4f8f2; --ink:#1c2b22; --muted:#5b6f62;
+  --line:#d7e3d6; --accent:#0e7a5f; --accent-ink:#ffffff; --accent-soft:#dff2e9;
+  --warn:#b45309; --warn-soft:#fdf0dc; --danger:#c0262c; --danger-soft:#fde4e4;
+  --ok:#15803d; --ok-soft:#e2f4e4; --chip:#eef3ee;
+  --shadow:0 10px 28px rgba(28,60,40,.13);
+  --sky1:#bfe6f7; --sky2:#e8f7ee; --wall:rgba(255,252,240,.88); --roof:#b4552d;
+  --card:#ffffff; --card-ink:#1c2b22;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101711; --panel:#1a231c; --panel2:#212d23; --ink:#e8f2e9; --muted:#a7bca9;
+    --line:#33453a; --accent:#2fbf96; --accent-ink:#06231a; --accent-soft:#173a2f;
+    --warn:#f2b25c; --warn-soft:#3d2c12; --danger:#ff8a8e; --danger-soft:#40201f;
+    --ok:#6fd598; --ok-soft:#1c3524; --chip:#26332a;
+    --shadow:0 10px 28px rgba(0,0,0,.45);
+    --sky1:#274b63; --sky2:#3d5c4b; --wall:rgba(38,48,40,.9); --roof:#7c3b21;
+    --card:#232f26; --card-ink:#eef6ee;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hind Siliguri",system-ui,sans-serif;font-size:16px;line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button{font-family:inherit;cursor:pointer;min-height:2.25rem}
+h1,h2,h3{font-family:"Baloo Da 2","Hind Siliguri",sans-serif;line-height:1.25;margin:0}
+.wrap{max-width:1280px;margin:0 auto;padding:18px 16px 48px}
+
+/* ---------- header ---------- */
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.top h1{font-size:clamp(26px,4.5vw,40px);font-weight:800}
+.top p{margin:4px 0 0;color:var(--muted);max-width:640px}
+.xpbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 16px;min-width:230px;box-shadow:var(--shadow)}
+.xpbox .row{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:14px}
+.xpbar{height:10px;border-radius:99px;background:var(--chip);overflow:hidden;margin-top:6px}
+.xpbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#2fbf96,#0e7a5f);transition:width .6s ease}
+.level{color:var(--accent);font-weight:700}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,2.05fr) minmax(300px,.95fr);gap:16px;align-items:start}
+@media (max-width:920px){.layout{grid-template-columns:1fr}}
+
+.banner{display:flex;gap:10px;align-items:center;background:var(--accent-soft);border:1px solid var(--line);
+  border-radius:12px;padding:9px 14px;font-weight:600;margin-bottom:10px;min-height:46px}
+.banner.warn{background:var(--warn-soft)}
+.banner.bad{background:var(--danger-soft)}
+.banner .dot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.banner.warn .dot{background:var(--warn)} .banner.bad .dot{background:var(--danger)}
+
+/* ---------- scene ---------- */
+.scene{position:relative;height:640px;border-radius:20px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 62%,#b9dcb0 62.2%,#8fbf7d 100%);
+  box-shadow:var(--shadow);transition:background .6s}
+.scene.night{background:linear-gradient(180deg,#0b1626 0%,#16283d 58%,#1d3325 58.2%,#14251a 100%)}
+.sun{position:absolute;left:4%;top:4%;width:54px;height:54px;border-radius:50%;
+  background:radial-gradient(circle at 40% 40%,#fff3b0,#ffd23f 70%);box-shadow:0 0 34px 8px rgba(255,210,63,.55);transition:.6s}
+.scene.night .sun{background:radial-gradient(circle at 38% 38%,#f4f6ff,#c9d4ea 72%);box-shadow:0 0 26px 4px rgba(200,215,255,.4)}
+.cloud{position:absolute;background:rgba(255,255,255,.9);border-radius:99px;height:22px;transition:.6s}
+.cloud::before,.cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud::before{width:34px;height:34px;left:14px;top:-16px}
+.cloud::after{width:24px;height:24px;right:12px;top:-10px}
+.scene.night .cloud{background:rgba(160,180,210,.35)}
+.hill{position:absolute;border-radius:50%;background:#a5d29a;opacity:.8}
+.scene.night .hill{background:#22402c}
+.house{position:absolute;left:14.5%;right:2.5%;top:15%;bottom:3.5%;background:var(--wall);
+  border:2px solid rgba(120,90,60,.35);border-radius:6px 6px 10px 10px;transition:.6s}
+.scene.night .house{background:rgba(30,40,34,.92)}
+.roof{position:absolute;left:12.5%;right:.5%;top:7.5%;height:9%;
+  background:repeating-linear-gradient(90deg,var(--roof) 0 26px,#00000022 26px 28px);
+  clip-path:polygon(4% 100%,50% 0,96% 100%);border-radius:4px}
+.window{position:absolute;width:64px;height:52px;border:3px solid rgba(120,90,60,.5);border-radius:4px;
+  background:linear-gradient(135deg,#cfeeff 55%,#9fd4f2 56%);opacity:.85}
+.scene.night .window{background:linear-gradient(135deg,#ffe9a3,#f7c948)}
+.tree{position:absolute;width:14px;height:90px;background:#7a5230;border-radius:6px}
+.tree::before{content:"";position:absolute;left:50%;top:-58px;transform:translateX(-50%);
+  width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#5da85c,#2f7a3d 75%)}
+.scene.night .tree::before{background:radial-gradient(circle at 35% 32%,#2c5c38,#173d24 75%)}
+.pathway{position:absolute;left:0;bottom:0;width:15%;height:26%;
+  background:linear-gradient(100deg,transparent 30%,#d9c49a 31%,#cbb384 70%,transparent 71%);opacity:.8}
+#cables{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#cables path.cable{fill:none;stroke-linecap:round;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+#cables circle.plug{stroke:#fff;stroke-width:1.6}
+#packet{fill:#ffd23f;stroke:#8a6100;stroke-width:1.6}
+#packet.bad{fill:#ff5252;stroke:#7a0d0d}
+
+/* devices */
+.device{position:absolute;transform:translate(-50%,-50%);z-index:4;background:var(--card);color:var(--card-ink);
+  border:1.5px solid var(--line);border-radius:14px;padding:8px 24px 9px 10px;box-shadow:0 6px 16px rgba(20,40,25,.18);
+  transition:border-color .3s,box-shadow .3s}
+.device.glow-ok{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok-soft),0 6px 16px rgba(20,40,25,.18)}
+.device.glow-bad{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-soft),0 6px 16px rgba(20,40,25,.18)}
+.dev-head{display:flex;align-items:center;gap:7px}
+.dev-ico{flex:0 0 auto;width:30px;height:30px;border-radius:9px;background:var(--accent-soft);
+  display:grid;place-items:center;color:var(--accent)}
+.dev-ico svg{width:22px;height:22px}
+.dev-name{background:none;border:0;padding:2px 0;text-align:left;color:inherit;line-height:1.15;min-height:36px}
+.dev-name strong{display:block;font-size:14.5px;font-family:"Baloo Da 2",sans-serif}
+.dev-name span{display:block;font-size:10.5px;color:var(--muted);font-weight:500}
+.led{position:absolute;top:10px;right:10px;width:11px;height:11px;border-radius:50%;background:#9aa79c;border:2px solid rgba(0,0,0,.12)}
+.led.on{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.led.warn{background:#f59e0b;box-shadow:0 0 8px #f59e0b}
+.led.off{background:#c4ccc5}
+.ports{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.port{min-width:38px;min-height:38px;padding:3px 5px;border-radius:9px;border:2px dashed #9db8a8;
+  background:var(--panel2);color:var(--ink);font-size:11px;font-weight:700;line-height:1.1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.port small{font-size:8.5px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.port:hover{border-color:var(--accent)}
+.port.selected{border-style:solid;border-color:var(--accent);background:var(--accent-soft);
+  animation:pulse 1s ease-in-out infinite}
+.port.connected{border-style:solid;color:#fff}
+.port.connected small{color:rgba(255,255,255,.85)}
+.port.t-fiber.connected{background:#d9a400;border-color:#a87e00}
+.port.t-rj45.connected{background:#2563eb;border-color:#1d4ed8}
+.port.t-power.connected{background:#dc2626;border-color:#991b1b}
+.port.t-usb.connected{background:#7c3aed;border-color:#5b21b6}
+@keyframes pulse{50%{box-shadow:0 0 0 5px var(--accent-soft)}}
+.dev-status{margin-top:6px;font-size:11.5px;font-weight:600;color:var(--muted);min-height:15px}
+.dev-status.ok{color:var(--ok)} .dev-status.bad{color:var(--danger)} .dev-status.warn{color:var(--warn)}
+
+/* device positions (desktop) */
+#dev-isp{left:7%;top:34%;width:110px}
+#dev-attacker{left:7.5%;top:80%;width:118px}
+#dev-onu{left:23%;top:35%;width:136px}
+#dev-router{left:44.5%;top:35%;width:212px}
+#dev-switch{left:67%;top:35%;width:160px}
+#dev-nas{left:87.5%;top:35%;width:118px}
+#dev-power{left:44.5%;top:61.5%;width:168px}
+#dev-cctv{left:67%;top:63%;width:124px}
+#dev-phone{left:87.5%;top:66%;width:118px}
+#dev-pc{left:24%;top:83%;width:132px}
+#dev-printer{left:46.5%;top:83%;width:136px}
+#dev-attacker .dev-ico{background:var(--danger-soft);color:var(--danger)}
+.scene.night #dev-attacker{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-soft),0 6px 16px rgba(0,0,0,.4)}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:11px;
+  padding:8px 14px;font-weight:700;font-size:14.5px;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.danger{background:var(--danger-soft);color:var(--danger);border-color:transparent}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.danger[aria-pressed="true"]{background:var(--danger);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;color:var(--muted);padding:8px 12px;font-weight:700;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.ctl-label{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px}
+.challenge{display:none;margin-top:12px;background:var(--warn-soft);border:1px solid var(--line);
+  border-radius:14px;padding:12px 16px}
+.challenge.show{display:block}
+.challenge h3{font-size:18px;margin-bottom:2px}
+.challenge p{margin:2px 0 10px}
+.challenge .btn{margin-right:8px;margin-bottom:4px}
+
+/* ---------- side panel ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font-weight:700;font-size:14.5px;
+  padding:12px 4px;border-bottom:3px solid transparent;min-height:48px}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tabpage{display:none;padding:16px}
+.tabpage.show{display:block}
+.tabpage h3{font-size:19px;margin-bottom:8px}
+.tabpage p{margin:6px 0}
+.muted{color:var(--muted)} .small{font-size:13.5px}
+.mission{display:flex;gap:11px;padding:10px 0;border-bottom:1px dashed var(--line);align-items:flex-start}
+.mission:last-child{border-bottom:0}
+.mission .box{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);
+  display:grid;place-items:center;font-weight:800;color:transparent;margin-top:2px}
+.mission.done .box{background:var(--ok);border-color:var(--ok);color:#fff}
+.mission.done .mt{color:var(--muted)}
+.mission .mt{font-weight:700}
+.mission .md{font-size:13.5px;color:var(--muted)}
+.mission .xp{margin-left:auto;flex:0 0 auto;font-weight:800;color:var(--accent);font-size:13px;
+  background:var(--accent-soft);border-radius:99px;padding:2px 9px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0;font-size:14.5px}
+.kv dt{font-weight:700;color:var(--muted)} .kv dd{margin:0}
+.risk{display:inline-block;border-radius:99px;padding:1px 10px;font-size:12.5px;font-weight:800}
+.risk.high{background:var(--danger-soft);color:var(--danger)}
+.risk.med{background:var(--warn-soft);color:var(--warn)}
+.risk.low{background:var(--ok-soft);color:var(--ok)}
+.sec-row{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px dashed var(--line)}
+.sec-row:last-child{border-bottom:0}
+.sec-row .grow{flex:1}
+.sec-row .st{font-weight:700}
+.sec-row .sd{font-size:13.5px;color:var(--muted)}
+.sec-row .btn{flex:0 0 auto;padding:6px 11px;font-size:13.5px}
+.scorewrap{display:flex;align-items:center;gap:14px;margin:6px 0 12px}
+.score-num{font-family:"Baloo Da 2",sans-serif;font-size:40px;font-weight:800;line-height:1}
+.scorebar{flex:1;height:14px;border-radius:99px;background:var(--chip);overflow:hidden}
+.scorebar i{display:block;height:100%;width:0;background:var(--danger);transition:width .6s,background .6s}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:12.5px}
+td.mono,th.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.logbox{border-top:1px solid var(--line);padding:12px 16px;background:var(--panel2)}
+.logbox h3{font-size:16px;margin-bottom:6px}
+#log{max-height:190px;overflow:auto;font-size:14px;display:flex;flex-direction:column;gap:5px}
+#log div{padding:6px 10px;border-radius:9px;background:var(--panel);border:1px solid var(--line)}
+#log div.ok{border-color:var(--ok)} #log div.bad{border-color:var(--danger)} #log div.warn{border-color:var(--warn)}
+select,input[type="text"]{font-family:inherit;font-size:15px;padding:8px 10px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:42px}
+
+/* ---------- lower sections ---------- */
+.section{margin-top:34px}
+.section h2{font-size:clamp(22px,3.4vw,30px);font-weight:800;margin-bottom:4px}
+.section .sub{color:var(--muted);margin:0 0 16px;max-width:760px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+@media (max-width:720px){.two{grid-template-columns:1fr}}
+.bigcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.bigcard h3{font-size:20px;margin-bottom:6px}
+.bigcard p{margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
+.lport{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;
+  padding:12px 14px;color:var(--ink);box-shadow:var(--shadow)}
+.lport:hover{border-color:var(--accent)}
+.lport.sel{border-color:var(--accent);background:var(--accent-soft)}
+.lport .num{font-family:"Baloo Da 2",sans-serif;font-size:26px;font-weight:800;line-height:1}
+.lport .svc{font-weight:700}
+.lport .proto{font-size:12px;color:var(--muted);font-weight:700}
+.detail{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:18px;box-shadow:var(--shadow)}
+.cables-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.cable-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.cable-card h3{font-size:18px}
+.swatches{display:flex;gap:6px;margin:8px 0}
+.swatches i{width:34px;height:10px;border-radius:99px;display:block}
+footer{margin-top:36px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--line);padding-top:14px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ---------- mobile scene ---------- */
+@media (max-width:640px){
+  .wrap{padding:14px 10px 44px}
+  .scene{height:900px;border-radius:16px}
+  .house{left:1%;right:1%;top:15.5%;bottom:1.5%}
+  .roof{left:-1%;right:-1%;top:9%;height:7.5%}
+  .window{display:none}
+  .tree{display:none}
+  .dev-name span{display:none}
+  .dev-ico{width:28px;height:28px}.dev-ico svg{width:18px;height:18px}
+  .dev-name strong{font-size:13.5px}
+  .dev-status{font-size:10.5px}
+  .device{padding:7px 22px 8px 8px;border-radius:12px}
+  #dev-isp{left:15%;top:6.5%;width:27%}
+  #dev-attacker{left:85%;top:6.5%;width:27%}
+  #dev-onu{left:23%;top:22%;width:42%}
+  #dev-router{left:72%;top:22%;width:56%}
+  #dev-switch{left:28%;top:41%;width:48%}
+  #dev-power{left:76%;top:41%;width:44%}
+  #dev-pc{left:18%;top:60%;width:32%}
+  #dev-printer{left:50%;top:60%;width:32%}
+  #dev-cctv{left:82%;top:60%;width:32%}
+  #dev-nas{left:27%;top:79.5%;width:42%}
+  #dev-phone{left:74%;top:79.5%;width:40%}
+  .port{min-height:36px;min-width:36px}
+  .port small{display:none}
+  #port-switch-p4 small,#port-cctv-lan small{display:block}
+  .sun{width:38px;height:38px}
+  .controls .btn{padding:8px 11px;font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>গ্রামের অফিসে নেটওয়ার্ক বসাও</h1>
+      <p>তার হাতে নাও, পোর্টে পোর্টে জোড়া দাও। কোন পোর্ট কোথায় যাবে, ভুল লাগালে কী হবে, আর হ্যাকার কোন ফাঁক দিয়ে ঢুকবে — সব নিজে করে শেখো।</p>
+    </div>
+    <div class="xpbox" aria-label="অগ্রগতি">
+      <div class="row"><span class="level" id="levelName">শিক্ষানবিশ</span><span id="xpText">0 / 100 XP</span></div>
+      <div class="xpbar"><i id="xpFill"></i></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section aria-label="নেটওয়ার্ক সিমুলেশন">
+      <div class="banner" id="banner"><span class="dot"></span><span id="bannerText">শুরু করো বিদ্যুৎ দিয়ে: নিচের Power Strip-এর সকেটে ট্যাপ করো, তারপর ONU বা Router-এর PWR পোর্টে ট্যাপ করো।</span></div>
+
+      <div class="scene" id="scene">
+        <div class="sun"></div>
+        <div class="cloud" style="left:22%;top:5%;width:110px"></div>
+        <div class="cloud" style="left:64%;top:3.5%;width:84px"></div>
+        <div class="hill" style="left:-6%;top:52%;width:34%;height:26%"></div>
+        <div class="hill" style="right:-8%;top:50%;width:30%;height:24%"></div>
+        <div class="pathway"></div>
+        <div class="roof"></div>
+        <div class="house">
+          <div class="window" style="left:3%;bottom:8%"></div>
+        </div>
+        <div class="tree" style="left:3.5%;bottom:9%"></div>
+        <svg id="cables" aria-hidden="true"><g id="cableLayer"></g><circle id="packet" r="8" cx="-30" cy="-30" style="display:none"></circle></svg>
+
+        <!-- devices injected by JS -->
+        <div id="deviceLayer"></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn primary" id="pingBtn">▶ Ping Test চালাও</button>
+        <span class="ctl-label">WiFi
+          <button class="btn" id="wifiBtn" aria-pressed="false">বন্ধ</button>
+        </span>
+        <span class="ctl-label">Password
+          <span class="seg" role="group" aria-label="WiFi password শক্তি">
+            <button id="pwWeak" aria-pressed="true">12345678 (দুর্বল)</button>
+            <button id="pwStrong" aria-pressed="false">শক্ত password</button>
+          </span>
+        </span>
+        <button class="btn danger" id="hackerBtn" aria-pressed="false">হ্যাকারের চোখে দেখো</button>
+        <button class="btn" id="faultBtn">সমস্যা ধরো (Challenge)</button>
+        <button class="btn" id="demoBtn">আটকে গেলে: সঠিক সাজানো দেখাও</button>
+        <button class="btn" id="resetBtn">সব তার খুলে আবার শুরু</button>
+      </div>
+
+      <div class="challenge" id="challengeBox">
+        <h3 id="challengeTitle">সমস্যা ধরো</h3>
+        <p id="challengeText"></p>
+        <button class="btn" id="hintBtn">ইঙ্গিত দাও</button>
+        <button class="btn primary" id="checkFaultBtn">ঠিক করেছি — যাচাই করো</button>
+        <button class="btn" id="quitFaultBtn">Challenge ছাড়ো</button>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="শেখার প্যানেল">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="missions" aria-selected="true">মিশন</button>
+        <button role="tab" data-tab="info" aria-selected="false">পোর্টের তথ্য</button>
+        <button role="tab" data-tab="security" aria-selected="false">নিরাপত্তা</button>
+        <button role="tab" data-tab="ip" aria-selected="false">IP ও DNS</button>
+      </div>
+
+      <div class="tabpage show" id="tab-missions">
+        <h3>আজকের কাজের তালিকা</h3>
+        <p class="muted small">একটা একটা করে শেষ করো। তার জোড়া দিলেই মিশন নিজে নিজে টিক হয়ে যাবে।</p>
+        <div id="missionList"></div>
+      </div>
+
+      <div class="tabpage" id="tab-info">
+        <h3 id="infoTitle">কোনো পোর্টে ট্যাপ করো</h3>
+        <div id="infoBody">
+          <p class="muted">যেকোনো ডিভাইসের পোর্টে (WAN, LAN, PON…) ট্যাপ করলে এখানে জানতে পারবে — পোর্টটার নাম কী, কাজ কী, কত speed, আর হ্যাকারের জন্য এখানে ঝুঁকি কোথায়।</p>
+          <p class="muted">ডিভাইসের নামে ট্যাপ করলে পুরো ডিভাইসটার পরিচয় পাবে।</p>
+        </div>
+      </div>
+
+      <div class="tabpage" id="tab-security">
+        <h3>হ্যাকার কোন ফাঁক দিয়ে ঢুকবে?</h3>
+        <p class="muted small">এই অফিসের নেটওয়ার্ক এখন একদম অসুরক্ষিত। একটা একটা ফাঁক বন্ধ করো, স্কোর বাড়াও। মনে রেখো — সব পোর্ট বন্ধ করা সমাধান না, দরকারি সার্ভিস চালু রেখে অদরকারি দরজা বন্ধ করাই কাজ।</p>
+        <div class="scorewrap">
+          <div class="score-num" id="scoreNum">0</div>
+          <div>
+            <div class="small muted" style="font-weight:700">নিরাপত্তা স্কোর / 100</div>
+            <div class="scorebar"><i id="scoreFill"></i></div>
+            <div class="small" id="scoreVerdict">দরজা-জানালা সব খোলা!</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <button class="btn" id="scanBtn">Port Scan চালাও</button>
+          <button class="btn danger" id="attackBtn">হ্যাকারকে আক্রমণ করতে দাও</button>
+        </div>
+        <div id="scanResult" class="small muted"></div>
+        <div id="secList"></div>
+        <button class="btn" id="secResetBtn" style="margin-top:10px">নিরাপত্তা আবার অসুরক্ষিত করো (অনুশীলন)</button>
+      </div>
+
+      <div class="tabpage" id="tab-ip">
+        <h3>কার ঠিকানা কোনটা?</h3>
+        <p class="muted small">Router-এর DHCP সার্ভার প্রতিটা ডিভাইসকে একটা করে ভেতরের IP ঠিকানা দেয়। তার জোড়া দিলে টেবিলটা ভরে উঠবে।</p>
+        <table>
+          <thead><tr><th>ডিভাইস</th><th class="mono">IP ঠিকানা</th><th>অবস্থা</th></tr></thead>
+          <tbody id="ipTable"></tbody>
+        </table>
+        <dl class="kv">
+          <dt>Gateway</dt><dd class="mono">192.168.1.1</dd>
+          <dt>Subnet Mask</dt><dd class="mono">255.255.255.0 (/24)</dd>
+          <dt>বাইরের Public IP</dt><dd class="mono">203.0.113.5 <span class="muted">(উদাহরণ)</span></dd>
+        </dl>
+        <p class="small"><strong>NAT কী করে?</strong> ভেতরে অনেক ডিভাইসের আলাদা আলাদা IP (192.168.1.x), কিন্তু বাইরের ইন্টারনেট দেখে শুধু একটা Public IP। Router মাঝখানে দাঁড়িয়ে হিসাব রাখে — কোন উত্তরটা কার কাছে যাবে। এই কারণেই বাইরে থেকে সরাসরি তোমার PC-তে ঢোকা কঠিন, যতক্ষণ না তুমি নিজে Port Forwarding দিয়ে দরজা খুলে দাও।</p>
+        <h3 style="margin-top:16px">DNS: নাম থেকে ঠিকানা</h3>
+        <p class="small muted">মানুষ নাম মনে রাখে, কম্পিউটার চায় IP। DNS সেই ফোনবুক। একটা নাম বেছে Lookup চালাও:</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <select id="dnsSelect" aria-label="ডোমেইন বাছো">
+            <option value="office.test">office.test</option>
+            <option value="school.test">school.test</option>
+            <option value="bazaar.test">bazaar.test</option>
+          </select>
+          <button class="btn primary" id="dnsBtn">Lookup করো</button>
+        </div>
+        <div id="dnsResult" class="small" style="margin-top:10px"></div>
+      </div>
+
+      <div class="logbox">
+        <h3>মিস্ত্রির খাতা</h3>
+        <div id="log" aria-live="polite"></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="section" aria-label="দুই রকম পোর্ট">
+    <h2>আগে এইটা পরিষ্কার করো: পোর্ট দুই রকম</h2>
+    <p class="sub">নেটওয়ার্কিং শিখতে গিয়ে সবাই এখানে গুলিয়ে ফেলে। “পোর্ট” বলতে দুটো আলাদা জিনিস বোঝায় — একটা চোখে দেখা যায়, আরেকটা শুধু নম্বর।</p>
+    <div class="two">
+      <div class="bigcard">
+        <h3>১) গায়ের পোর্ট (Physical Port)</h3>
+        <p>ডিভাইসের গায়ে যে গর্তে তার ঢোকাও — RJ45 (LAN/WAN), Fiber PON, USB, Power। উপরের সিমুলেশনে তুমি এগুলোতেই তার লাগাচ্ছো।</p>
+        <p class="muted">ভুল গর্তে ভুল তার ঢুকবেই না — কানেক্টরের আকারই আলাদা। কিন্তু ঠিক আকারের তার ভুল জায়গায় লাগানো যায়, তখন নেট চলবে না। যেমন ONU-র তার Router-এর LAN-এ লাগালে… করে দেখো!</p>
+      </div>
+      <div class="bigcard">
+        <h3>২) নম্বর পোর্ট (Logical Port)</h3>
+        <p>একটা IP ঠিকানার ভেতরে 0 থেকে 65535 পর্যন্ত নম্বরওয়ালা “দরজা”। প্রতিটা সার্ভিসের নিজের দরজা: ওয়েবসাইট 80/443, ইমেইল 25, রিমোট লগইন 22…</p>
+        <p class="muted">হ্যাকার প্রথমে এই দরজাগুলোই টোকা দিয়ে দেখে কোনটা খোলা (Port Scan)। খোলা দরজার পেছনে পুরনো/দুর্বল সার্ভিস থাকলেই বিপদ। নিচে প্রতিটা দরজায় ট্যাপ করে দেখো।</p>
+      </div>
+    </div>
+
+    <h2 style="margin-top:26px">নম্বর পোর্টের দরজাগুলো</h2>
+    <p class="sub">কোনটা খোলা রাখা দরকার, কোনটা খোলা মানেই হ্যাকারের ঈদ — ট্যাপ করে জেনে নাও।</p>
+    <div class="grid" id="lportGrid"></div>
+    <div class="detail" id="lportDetail"></div>
+  </section>
+
+  <section class="section" aria-label="তারের গাইড">
+    <h2>কোন তার, কোথায়, কেন</h2>
+    <p class="sub">সিমুলেশনে তারের রঙ দেখেই চিনতে পারবে কোনটা কী। আসল জীবনেও এই রঙের নিয়ম অনেক জায়গায় মানা হয়।</p>
+    <div class="cables-grid">
+      <div class="cable-card">
+        <h3>Fiber Optic</h3>
+        <div class="swatches"><i style="background:#f2c200"></i></div>
+        <p class="small">কাচের সুতোর ভেতর দিয়ে আলো যায়। ISP থেকে ONU পর্যন্ত এই তার। কিলোমিটারের পর কিলোমিটার যায়, speed সবচেয়ে বেশি। বাঁকালে বা চাপ দিলে ভেঙে যায় — যত্নে রাখতে হয়। মাথার কানেক্টর সাধারণত SC/APC (সবুজ)।</p>
+      </div>
+      <div class="cable-card">
+        <h3>Ethernet (Cat5e / Cat6)</h3>
+        <div class="swatches"><i style="background:#2563eb"></i></div>
+        <p class="small">Router, Switch, PC — অফিসের ভেতরের সব জোড়া এই তারে, মাথায় RJ45 কানেক্টর। একটানা সর্বোচ্চ 100 মিটার; এর বেশি হলে সিগন্যাল দুর্বল হয়ে যায়। Cat6-এ 1 Gbps পর্যন্ত আরামে চলে।</p>
+      </div>
+      <div class="cable-card">
+        <h3>Straight vs Crossover</h3>
+        <div class="swatches"><i style="background:#2563eb"></i><i style="background:#60a5fa"></i></div>
+        <p class="small">আগে PC-র সাথে PC সরাসরি লাগাতে Crossover তার লাগত। এখনকার প্রায় সব ডিভাইসে Auto-MDIX আছে — নিজেই বুঝে নেয়। তাই আজকাল সোজা তার দিয়েই সব চলে, তবু নাম দুটো জানা থাকা ভালো।</p>
+      </div>
+      <div class="cable-card">
+        <h3>PoE (Power over Ethernet)</h3>
+        <div class="swatches"><i style="background:#2563eb"></i><i style="background:#dc2626"></i></div>
+        <p class="small">একই Ethernet তারে ডেটা + বিদ্যুৎ। CCTV ক্যামেরা আর WiFi Access Point-এ আলাদা অ্যাডাপ্টার লাগে না — Switch-এর PoE পোর্ট থেকেই দুটোই পায়। সিমুলেশনে CCTV Switch-এ লাগালে এটাই হচ্ছে।</p>
+      </div>
+      <div class="cable-card">
+        <h3>Console Cable</h3>
+        <div class="swatches"><i style="background:#38bdf8"></i></div>
+        <p class="small">দেখতে RJ45, কিন্তু এতে নেট চলে না! Router/Switch-এর Console পোর্টে লাগিয়ে সরাসরি কমান্ড দিয়ে কনফিগার করার তার। নেটওয়ার্ক পুরো ভেঙে গেলেও এই পথে ঢোকা যায় — তাই এই পোর্টে password দেওয়া জরুরি।</p>
+      </div>
+      <div class="cable-card">
+        <h3>Power / DC Adapter</h3>
+        <div class="swatches"><i style="background:#dc2626"></i></div>
+        <p class="small">সবচেয়ে অবহেলিত, অথচ নেট না চলার এক নম্বর কারণ। Router-এর আলো না জ্বললে সবার আগে অ্যাডাপ্টার আর সকেট দেখো — সিমুলেশনেও তাই বিদ্যুৎ দিয়েই শুরু।</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    এটা শেখার জন্য বানানো সিমুলেশন — সব IP ঠিকানা উদাহরণের (ভেতরের 192.168.1.x আর ডকুমেন্টেশনের জন্য সংরক্ষিত 203.0.113.x)। Port Scan আর আক্রমণের অংশগুলো নিজের নেটওয়ার্ক রক্ষা করা শেখার জন্য; অন্যের নেটওয়ার্কে অনুমতি ছাড়া এসব করা আইনত অপরাধ।
+  </footer>
+</div>
+
+<script>
+/* ================= ডেটা ================= */
+var ICONS = {
+  pole:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M5 6h14M7 10h10M5 6l-1.5 3M19 6l1.5 3"/></svg>',
+  onu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="9" width="18" height="9" rx="2"/><circle cx="7.5" cy="13.5" r="1" fill="currentColor"/><circle cx="11.5" cy="13.5" r="1" fill="currentColor"/><path d="M15 13.5h3"/></svg>',
+  router:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 10V4M18 10V4"/><rect x="3" y="10" width="18" height="8" rx="2"/><circle cx="7" cy="14" r="1" fill="currentColor"/><path d="M11 14h6"/></svg>',
+  switch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="8" width="19" height="9" rx="2"/><path d="M6 12.5h.01M10 12.5h.01M14 12.5h.01M18 12.5h.01" stroke-width="2.6"/></svg>',
+  pc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></svg>',
+  printer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 13h10v7H7z"/></svg>',
+  cctv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8l13-3 2 6-13 3z"/><circle cx="16.5" cy="8.5" r="1.4"/><path d="M8 13v4a2 2 0 0 0 2 2h3"/></svg>',
+  nas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 12h14"/><circle cx="9" cy="7.5" r="1" fill="currentColor"/><circle cx="9" cy="16.5" r="1" fill="currentColor"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',
+  power:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>',
+  attacker:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M9.5 8h.01M14.5 8h.01" stroke-width="2.6"/></svg>'
+};
+
+var DEVICES = {
+  isp:     {name:'ISP পোল', sub:'ইন্টারনেটের উৎস', icon:'pole',
+            desc:'ইন্টারনেট কোম্পানির (ISP) খুঁটি থেকে Fiber তার নেমে তোমার অফিসে ঢুকেছে। এই তারের ভেতর দিয়ে আলোর গতিতে ডেটা যায়।',
+            ports:[{id:'fiber',label:'FIBER',sub:'SC/APC',type:'fiber'}]},
+  onu:     {name:'ONU / Modem', sub:'আলো → সিগন্যাল', icon:'onu',
+            desc:'ONU (Optical Network Unit) Fiber-এর আলোর সিগন্যালকে Ethernet সিগন্যালে বদলে দেয়। একে অনেকে ভুল করে শুধু “Modem” বলে। PON পোর্টে Fiber ঢোকে, LAN পোর্ট দিয়ে বের হয়।',
+            ports:[{id:'pon',label:'PON',sub:'FIBER IN',type:'fiber'},
+                   {id:'lan',label:'LAN',sub:'RJ45 OUT',type:'rj45'},
+                   {id:'pwr',label:'PWR',sub:'12V DC',type:'power'}]},
+  router:  {name:'Router', sub:'অফিসের দারোয়ান', icon:'router',
+            desc:'Router হলো ভেতরের নেটওয়ার্ক আর বাইরের ইন্টারনেটের মাঝখানের দারোয়ান। WAN দিয়ে ইন্টারনেট ঢোকে, LAN দিয়ে অফিসে ছড়ায়, WiFi দিয়ে বাতাসে ছড়ায়। DHCP দিয়ে সবার IP ঠিকানা বিলি করে, NAT দিয়ে সবাইকে এক Public IP-র পেছনে লুকিয়ে রাখে, আর Firewall দিয়ে পাহারা দেয়।',
+            ports:[{id:'wan',label:'WAN',sub:'INTERNET',type:'rj45'},
+                   {id:'lan1',label:'LAN 1',sub:'RJ45',type:'rj45'},
+                   {id:'lan2',label:'LAN 2',sub:'RJ45',type:'rj45'},
+                   {id:'lan3',label:'LAN 3',sub:'RJ45',type:'rj45'},
+                   {id:'lan4',label:'LAN 4',sub:'RJ45',type:'rj45'},
+                   {id:'usb',label:'USB',sub:'SHARE',type:'usb'},
+                   {id:'pwr',label:'PWR',sub:'12V DC',type:'power'}]},
+  switch:  {name:'Switch', sub:'তার ছড়ানোর বাক্স', icon:'switch',
+            desc:'Switch একটা তারের নেটকে অনেক ডিভাইসে ছড়িয়ে দেয়। সে প্রতিটা ডিভাইসের MAC ঠিকানা মনে রাখে, তাই ডেটা শুধু যার কাছে যাওয়ার কথা তার কাছেই পাঠায় (Hub-এর মতো সবার কাছে চিৎকার করে না)। এই Switch-টা PoE — CCTV-কে একই তারে বিদ্যুৎও দেয়।',
+            ports:[{id:'p1',label:'1',sub:'UPLINK',type:'rj45'},
+                   {id:'p2',label:'2',sub:'RJ45',type:'rj45'},
+                   {id:'p3',label:'3',sub:'RJ45',type:'rj45'},
+                   {id:'p4',label:'4',sub:'PoE',type:'rj45'},
+                   {id:'p5',label:'5',sub:'RJ45',type:'rj45'}]},
+  power:   {name:'Power Strip', sub:'বিদ্যুৎ', icon:'power',
+            desc:'সাধারণ মাল্টিপ্লাগ। ONU আর Router — দুটোরই অ্যাডাপ্টার এখানে লাগাতে হবে। বিদ্যুৎ না থাকলে কোনো আলোই জ্বলবে না, নেট তো দূরের কথা।',
+            ports:[{id:'s1',label:'সকেট ১',sub:'AC',type:'power'},
+                   {id:'s2',label:'সকেট ২',sub:'AC',type:'power'},
+                   {id:'s3',label:'সকেট ৩',sub:'AC',type:'power'}]},
+  pc:      {name:'PC', sub:'অফিসের কম্পিউটার', icon:'pc',
+            desc:'অফিসের ডেস্কটপ। পেছনে একটা LAN পোর্ট (NIC — Network Interface Card)। তার লাগালেই Router-এর DHCP থেকে IP ঠিকানা পেয়ে যাবে।',
+            ports:[{id:'nic',label:'LAN',sub:'NIC',type:'rj45'}]},
+  printer: {name:'Printer', sub:'সবার প্রিন্টার', icon:'printer',
+            desc:'Network Printer — তার লাগালে অফিসের সবাই নিজের PC থেকে প্রিন্ট পাঠাতে পারবে। USB দিয়েও Router-এর সাথে লাগানো যায়, তখন Router প্রিন্টারটা শেয়ার করে।',
+            ports:[{id:'lan',label:'LAN',sub:'RJ45',type:'rj45'},
+                   {id:'usb',label:'USB',sub:'USB-B',type:'usb'}]},
+  cctv:    {name:'CCTV Camera', sub:'PoE ক্যামেরা', icon:'cctv',
+            desc:'IP ক্যামেরা। PoE Switch-এ লাগালে এক তারেই ডেটা + বিদ্যুৎ। সাবধান: অনেক ক্যামেরার default password (admin/admin) বদলানো হয় না — হ্যাকাররা সারা দুনিয়ার এমন ক্যামেরা খুঁজে বেড়ায়।',
+            ports:[{id:'lan',label:'LAN',sub:'PoE IN',type:'rj45'}]},
+  nas:     {name:'NAS / Server', sub:'ফাইল রাখার বাক্স', icon:'nas',
+            desc:'NAS (Network Attached Storage) — অফিসের সব ফাইল এখানে থাকে, সবাই নেটওয়ার্ক দিয়ে ব্যবহার করে। এতে মূল্যবান ডেটা থাকে বলেই হ্যাকারের সবচেয়ে বড় লোভ এটাতেই।',
+            ports:[{id:'lan',label:'LAN',sub:'RJ45',type:'rj45'}]},
+  phone:   {name:'Phone / Laptop', sub:'WiFi ডিভাইস', icon:'phone',
+            desc:'এদের তার লাগে না — WiFi দিয়ে Router-এর সাথে যুক্ত হয়। WiFi চালু করে password দিলেই এরা IP পেয়ে অনলাইন হবে। দুর্বল password হলে পাশের বাড়ির লোকও, হ্যাকারও ঢুকতে পারবে।',
+            ports:[]},
+  attacker:{name:'হ্যাকার', sub:'গাছের আড়ালে…', icon:'attacker',
+            desc:'সে তোমার অফিসের বাইরে বসে আছে। তার হাতে দুটো পথ: (১) WiFi-এর দুর্বল password ভেঙে ভেতরে ঢোকা, (২) ইন্টারনেট দিয়ে খোলা নম্বর-পোর্টের দরজা দিয়ে ঢোকা। “হ্যাকারের চোখে দেখো” চালু করে দেখো সে কী দেখতে পায়।',
+            ports:[]}
+};
+
+var PORT_INFO = {
+  'isp.fiber':{title:'FIBER — ISP-র তার',full:'Fiber Optic (SC/APC কানেক্টর)',speed:'1 Gbps বা তার বেশি',use:'ISP-র খুঁটি থেকে ONU পর্যন্ত। ভেতরে আলোর সিগন্যাল যায়।',risk:'low',riskText:'তার কাটা/বাঁকানো ছাড়া এখানে হ্যাকারের তেমন সুযোগ নেই। মূল ঝুঁকি শারীরিক — তার ছিঁড়লে পুরো অফিস অফলাইন।'},
+  'onu.pon':{title:'PON — Fiber ঢোকার মুখ',full:'Passive Optical Network',speed:'GPON: 2.5 Gbps ডাউনলোড',use:'ISP-র Fiber তার এখানে লাগে। ONU আলোকে Ethernet সিগন্যালে বদলায়।',risk:'low',riskText:'এই পোর্টে ভুল করে Ethernet তার ঢোকানো যায় না — কানেক্টরই আলাদা।'},
+  'onu.lan':{title:'ONU LAN — ইন্টারনেট বের হওয়ার মুখ',full:'Ethernet RJ45',speed:'1 Gbps',use:'এখান থেকে তার যাবে Router-এর WAN পোর্টে। এটাই পুরো অফিসের ইন্টারনেটের একমাত্র রাস্তা।',risk:'med',riskText:'এই তার সরাসরি PC-তে লাগালে নেট চলবে, কিন্তু PC তখন সরাসরি ইন্টারনেটের মুখে — Router-এর Firewall/NAT-এর পাহারা থাকবে না।'},
+  'onu.pwr':{title:'PWR — ONU-র বিদ্যুৎ',full:'12V DC Adapter',speed:'—',use:'Power Strip থেকে অ্যাডাপ্টার লাগাও।',risk:'low',riskText:'বিদ্যুৎ না থাকলে PON আলোও জ্বলবে না। নেট গেলে সবার আগে এটা দেখো।'},
+  'router.wan':{title:'WAN — বাইরের দরজা',full:'Wide Area Network',speed:'1 Gbps',use:'ONU-র LAN থেকে আসা তার এখানে লাগে। এটাই Router-এর একমাত্র “বাইরের দিকে মুখ করা” পোর্ট। বাকি সব পোর্ট ভেতরের।',risk:'high',riskText:'এই দরজা দিয়েই হ্যাকার আসে। Router-এর Admin প্যানেল বা Telnet যদি WAN দিকে খোলা থাকে, সারা দুনিয়া থেকে যে কেউ চেষ্টা করতে পারে।'},
+  'router.lan':{title:'LAN — ভেতরের দরজা',full:'Local Area Network (RJ45)',speed:'1 Gbps',use:'Switch, PC, Printer — ভেতরের ডিভাইস এখানে লাগে। ৪টা LAN পোর্টই সমান; যেকোনোটায় যেকোনো ডিভাইস চলবে।',risk:'med',riskText:'ভেতরের পোর্টে অচেনা কেউ তার লাগাতে পারলে সে সরাসরি তোমার নেটওয়ার্কের ভেতরে। অফিসে খালি LAN পোর্ট খোলা রাখা মানে দরজা খোলা রাখা।'},
+  'router.usb':{title:'USB — শেয়ারিং পোর্ট',full:'USB 2.0/3.0',speed:'480 Mbps – 5 Gbps',use:'Pen drive লাগিয়ে ফাইল শেয়ার, বা Printer লাগিয়ে সবাইকে প্রিন্টার শেয়ার করা যায়। এটা দিয়ে ইন্টারনেট যায় না।',risk:'med',riskText:'USB শেয়ারিং চালু থাকলে নেটওয়ার্কের সবাই ফাইল দেখতে পারে — password না দিলে ঝুঁকি।'},
+  'router.pwr':{title:'PWR — Router-এর বিদ্যুৎ',full:'12V DC Adapter',speed:'—',use:'Power Strip থেকে অ্যাডাপ্টার লাগাও।',risk:'low',riskText:'Router-এর কোনো আলো না জ্বললে আগে অ্যাডাপ্টার দেখো, তারপর অন্য কিছু।'},
+  'switch.p1':{title:'Port 1 — Uplink',full:'Ethernet RJ45',speed:'1 Gbps',use:'Router-এর LAN থেকে আসা তার এখানে লাগানোই নিয়ম (Uplink)। আসলে যেকোনো পোর্টেই চলবে, কিন্তু গোছানো থাকলে সমস্যা খুঁজতে সুবিধা।',risk:'low',riskText:'এই একটা তার খুললেই Switch-এর সব ডিভাইস অফলাইন। গুরুত্বপূর্ণ তার চিহ্নিত করে রাখো।'},
+  'switch.port':{title:'Switch পোর্ট',full:'Ethernet RJ45',speed:'1 Gbps',use:'PC, Printer, CCTV, NAS — প্রতিটা ডিভাইসের জন্য একটা করে পোর্ট।',risk:'med',riskText:'খালি পোর্টে কেউ নিজের ল্যাপটপ লাগালেই সে ভেতরের নেটওয়ার্কে। বড় অফিসে অব্যবহৃত পোর্ট বন্ধ (disable) করে রাখা হয়।'},
+  'switch.p4':{title:'Port 4 — PoE পোর্ট',full:'Power over Ethernet (802.3af)',speed:'1 Gbps + 15.4W বিদ্যুৎ',use:'CCTV ক্যামেরা এখানে লাগালে এক তারেই ডেটা আর বিদ্যুৎ যাবে।',risk:'med',riskText:'ক্যামেরার তার খুলে নিজের ডিভাইস লাগানো হ্যাকারদের পুরনো কৌশল — ক্যামেরা সাধারণত নাগালের বাইরে লাগানো হয় এই কারণেই।'},
+  'power.socket':{title:'সকেট — বিদ্যুৎ',full:'AC Mains → DC Adapter',speed:'—',use:'ONU আর Router-এর অ্যাডাপ্টার এখানে লাগাও।',risk:'low',riskText:'ভোল্টেজ ওঠানামা করলে Router হ্যাং করে। ভালো অফিসে UPS থাকে যাতে বিদ্যুৎ গেলেও নেট থাকে।'},
+  'pc.nic':{title:'LAN / NIC — PC-র নেট পোর্ট',full:'Network Interface Card (RJ45)',speed:'1 Gbps',use:'Switch বা Router-এর LAN থেকে তার এখানে আসবে। পাশের ছোট আলো জ্বললে বুঝবে লিংক পেয়েছে।',risk:'med',riskText:'PC-তে Firewall বন্ধ আর ফাইল শেয়ারিং খোলা থাকলে ভেতরের নেটওয়ার্কের যে কেউ (বা ঢুকে পড়া হ্যাকার) ফাইল দেখতে পারে।'},
+  'printer.lan':{title:'Printer LAN',full:'Ethernet RJ45',speed:'100 Mbps – 1 Gbps',use:'Switch/Router-এ লাগালে সবাই প্রিন্ট পাঠাতে পারবে।',risk:'med',riskText:'প্রিন্টারও একটা কম্পিউটার! পুরনো firmware-এর প্রিন্টার দিয়ে হ্যাকার ভেতরে ঢোকার ঘটনা অনেক আছে। প্রিন্টারেরও password বদলাও।'},
+  'printer.usb':{title:'Printer USB',full:'USB-B',speed:'480 Mbps',use:'Router-এর USB-তে লাগালে Router প্রিন্টারটা নেটওয়ার্কে শেয়ার করে।',risk:'low',riskText:'USB পথে ঝুঁকি কম, তবে শেয়ারিংয়ে password না থাকলে যে কেউ প্রিন্ট পাঠাতে পারে।'},
+  'cctv.lan':{title:'CCTV LAN (PoE In)',full:'Ethernet + PoE',speed:'100 Mbps',use:'Switch-এর PoE পোর্ট থেকে এক তারে ডেটা + বিদ্যুৎ।',risk:'high',riskText:'সবচেয়ে বেশি হ্যাক হওয়া ডিভাইসের একটা। Default password admin/admin থাকলে হ্যাকার লাইভ ক্যামেরা দেখতে পারে, এমনকি ক্যামেরা দিয়ে ভেতরের নেটওয়ার্কেও ঢুকতে পারে।'},
+  'nas.lan':{title:'NAS LAN',full:'Ethernet RJ45',speed:'1 Gbps',use:'Switch/Router-এ লাগাও। সব ফাইল এখানে থাকে।',risk:'high',riskText:'ডেটা যেখানে, হ্যাকারের লোভ সেখানে। NAS-এর Admin প্যানেল ইন্টারনেটে খোলা রাখা (Port Forwarding) খুবই বিপজ্জনক — Ransomware-এর প্রধান শিকার।'}
+};
+function portInfo(dev,port){
+  var k = dev+'.'+port;
+  if(PORT_INFO[k]) return PORT_INFO[k];
+  if(dev==='router' && port.indexOf('lan')===0) return PORT_INFO['router.lan'];
+  if(dev==='switch') return PORT_INFO['switch.port'];
+  if(dev==='power') return PORT_INFO['power.socket'];
+  return {title:port,full:'',speed:'',use:'',risk:'low',riskText:''};
+}
+
+var LPORTS = [
+ {num:80,svc:'HTTP',proto:'TCP',risk:'med',what:'ওয়েবসাইটের সাধারণ দরজা। সব তথ্য খোলা অবস্থায় যায় — মাঝপথে কেউ পড়তে পারে।',hacker:'খোলা থাকলে হ্যাকার দেখে কোন ওয়েব সার্ভার চলছে, পুরনো হলে তার দুর্বলতা দিয়ে ঢোকে। Router-এর Admin প্যানেল 80-তে WAN দিকে খোলা থাকা মহাবিপদ।',fix:'ওয়েবসাইট হলে HTTPS (443)-এ যাও। Admin প্যানেল কখনো ইন্টারনেটের দিকে খুলো না।'},
+ {num:443,svc:'HTTPS',proto:'TCP',risk:'low',what:'তালা-দেওয়া ওয়েবসাইট। তথ্য এনক্রিপ্টেড — মাঝপথে পড়া যায় না।',hacker:'এটা খোলা রাখাই স্বাভাবিক, ওয়েবসাইট চালাতে লাগে। ঝুঁকি শুধু সার্ভারের সফটওয়্যার পুরনো হলে।',fix:'খোলা রাখো, কিন্তু সার্ভার আপডেট রাখো আর শক্ত password দাও।'},
+ {num:53,svc:'DNS',proto:'UDP/TCP',risk:'med',what:'নাম থেকে IP বের করার ফোনবুক সার্ভিস।',hacker:'ভুলভাবে খোলা DNS দিয়ে হ্যাকার তোমার নেটওয়ার্ক ব্যবহার করে অন্যের উপর আক্রমণ (Amplification) চালাতে পারে।',fix:'নিজের DNS সার্ভার না থাকলে এই পোর্ট বাইরের দিকে খোলার দরকার নেই।'},
+ {num:22,svc:'SSH',proto:'TCP',risk:'med',what:'দূর থেকে নিরাপদে কমান্ড দিয়ে সার্ভার চালানো। Linux সার্ভারের প্রধান দরজা।',hacker:'খোলা পেলেই হ্যাকার হাজার হাজার password চেষ্টা করে (Brute Force)। দুর্বল password মানেই ঢুকে গেছে।',fix:'Password-এর বদলে SSH Key ব্যবহার করো, অথবা VPN-এর পেছনে রাখো।'},
+ {num:21,svc:'FTP',proto:'TCP',risk:'high',what:'পুরনো ফাইল পাঠানোর পদ্ধতি। Password-সহ সবকিছু খোলা অবস্থায় যায়।',hacker:'মাঝপথে password ধরে ফেলা সহজ। অনেক পুরনো FTP সার্ভারে সরাসরি ঢোকার দুর্বলতাও আছে।',fix:'বন্ধ করে SFTP (SSH-এর ভেতর দিয়ে, পোর্ট 22) ব্যবহার করো।'},
+ {num:23,svc:'Telnet',proto:'TCP',risk:'high',what:'SSH-এর দাদা — দূর থেকে লগইন, কিন্তু সবকিছু খোলা অবস্থায় যায়, password-ও।',hacker:'হ্যাকারের প্রিয় দরজা। Default password-ওয়ালা Router/CCTV-তে Telnet খোলা পেলেই সে মালিক হয়ে যায়। Mirai বটনেট এভাবেই লাখ লাখ ডিভাইস দখল করেছিল।',fix:'সবসময় বন্ধ রাখো। কোনো কারণেই খোলা রাখার দরকার নেই।'},
+ {num:25,svc:'SMTP',proto:'TCP',risk:'med',what:'ইমেইল পাঠানোর দরজা।',hacker:'খোলা আর অসুরক্ষিত মেইল সার্ভার দিয়ে হ্যাকার তোমার নামে স্প্যাম পাঠায় — তোমার IP কালো তালিকায় চলে যায়।',fix:'নিজের মেইল সার্ভার না চালালে বন্ধ রাখো।'},
+ {num:3389,svc:'RDP',proto:'TCP',risk:'high',what:'Windows-এর Remote Desktop — দূর থেকে পুরো কম্পিউটারের স্ক্রিন দেখা ও চালানো।',hacker:'Ransomware ছড়ানোর এক নম্বর রাস্তা। খোলা RDP + দুর্বল password = পুরো PC হ্যাকারের হাতে।',fix:'সরাসরি ইন্টারনেটে কখনো খুলো না। VPN দিয়ে ঢুকে তারপর RDP ব্যবহার করো।'},
+ {num:445,svc:'SMB',proto:'TCP',risk:'high',what:'Windows ফাইল শেয়ারিং-এর দরজা। অফিসের ভেতরে কাজের, বাইরে ভয়ংকর।',hacker:'WannaCry র‍্যানসমওয়্যার এই পোর্টের দুর্বলতা দিয়েই সারা দুনিয়ায় ছড়িয়েছিল।',fix:'ভেতরের নেটওয়ার্কেই সীমাবদ্ধ রাখো, ইন্টারনেটের দিকে কখনো খুলো না।'},
+ {num:3306,svc:'MySQL',proto:'TCP',risk:'high',what:'ডেটাবেসের দরজা — ওয়েবসাইটের সব তথ্য এখানে থাকে।',hacker:'খোলা পেলে হ্যাকার সরাসরি ডেটাবেসে ঢুকে সব তথ্য চুরি বা মুছে ফেলতে পারে।',fix:'শুধু নিজের সার্ভার থেকেই ঢোকার অনুমতি দাও (localhost), বাইরে থেকে বন্ধ।'}
+];
+
+var MISSIONS = [
+ {id:'power', title:'বিদ্যুৎ দাও', desc:'Power Strip থেকে ONU আর Router — দুটোর PWR পোর্টে তার লাগাও।', xp:10},
+ {id:'fiber', title:'Fiber লাগাও', desc:'ISP পোলের FIBER তার ONU-র PON পোর্টে লাগাও।', xp:10},
+ {id:'wan',   title:'Router-এ ইন্টারনেট ঢোকাও', desc:'ONU-র LAN থেকে তার Router-এর WAN পোর্টে লাগাও।', xp:15},
+ {id:'switch',title:'Switch-এ নেট ছড়াও', desc:'Router-এর যেকোনো LAN থেকে Switch-এর 1 নম্বর (Uplink) পোর্টে লাগাও।', xp:10},
+ {id:'devices',title:'অফিসের ডিভাইস জোড়া দাও', desc:'PC, Printer আর CCTV — তিনটাকেই Switch বা Router-এর LAN-এ লাগাও।', xp:15},
+ {id:'wifi',  title:'WiFi চালু করো, শক্ত password দাও', desc:'নিচের বোতামে WiFi চালু করো আর শক্ত password বেছে নাও।', xp:10},
+ {id:'ping',  title:'Ping Test পাস করো', desc:'PC থেকে ইন্টারনেট পর্যন্ত প্যাকেট পাঠিয়ে দেখো সব ঠিক আছে কিনা।', xp:10},
+ {id:'secure',title:'হ্যাকারকে ঠেকাও', desc:'নিরাপত্তা ট্যাবে গিয়ে ফাঁকগুলো বন্ধ করে স্কোর ৮০ বা তার বেশি করো।', xp:20}
+];
+</script>
+<script>
+/* ================= অবস্থা ================= */
+var connections = [];           /* {a:'onu.lan', b:'router.wan', type:'rj45'} */
+var selected = null;            /* 'router.wan' */
+var wifiOn = false, wifiStrong = false;
+var pingDone = false, hackerMode = false;
+var security = {admin:false, wifi:false, wps:false, telnet:false, rdp:false, ftp:false, firmware:false, firewall:false, portfw:false};
+var SEC_ITEMS = [
+ {id:'admin', pts:15, title:'Router-এর Admin password এখনো admin/admin', desc:'কারখানা থেকে দেওয়া password সব হ্যাকারের মুখস্থ। এটা বদলানোই প্রথম কাজ।', btn:'Admin password বদলাও'},
+ {id:'wifi', pts:15, title:'WiFi password দুর্বল: 12345678', desc:'পাশে বসে হ্যাকার কয়েক মিনিটে ভেঙে ফেলবে, তারপর সে তোমার ভেতরের নেটওয়ার্কে।', btn:'WiFi password শক্ত করো'},
+ {id:'wps', pts:10, title:'WPS চালু আছে', desc:'বোতাম টিপে WiFi জোড়া দেওয়ার সুবিধা — কিন্তু এর PIN পদ্ধতিতে পুরনো দুর্বলতা আছে, password না জেনেও ঢোকা যায়।', btn:'WPS বন্ধ করো'},
+ {id:'telnet', pts:15, title:'Telnet (পোর্ট 23) খোলা', desc:'সবকিছু খোলা অবস্থায় যায়, password-ও। হ্যাকারের সবচেয়ে প্রিয় দরজা।', btn:'পোর্ট 23 বন্ধ করো'},
+ {id:'rdp', pts:15, title:'RDP (পোর্ট 3389) ইন্টারনেটে খোলা', desc:'বাইরে থেকে সরাসরি PC-র স্ক্রিনে ঢোকার দরজা। Ransomware-এর প্রধান রাস্তা।', btn:'বন্ধ করে VPN-এর পেছনে নাও'},
+ {id:'ftp', pts:5, title:'FTP (পোর্ট 21) খোলা', desc:'ফাইল আর password — সব খোলা অবস্থায় যায়।', btn:'বন্ধ করে SFTP চালু করো'},
+ {id:'portfw', pts:5, title:'CCTV-র জন্য Port Forwarding খোলা', desc:'বাইরে থেকে ক্যামেরা দেখার জন্য Router-এ সরাসরি দরজা খুলে রাখা হয়েছে — হ্যাকারও সেই দরজা দেখতে পায়।', btn:'Forwarding বন্ধ করো'},
+ {id:'firmware', pts:10, title:'Router-এর Firmware পুরনো (2021)', desc:'পুরনো সফটওয়্যারে জানা দুর্বলতা থাকে, হ্যাকারের কাছে তার তালিকাও থাকে। আপডেটে ইন্টারনেট লাগবে।', btn:'Firmware আপডেট করো'},
+ {id:'firewall', pts:10, title:'Router-এর Firewall বন্ধ', desc:'পাহারাদারই ঘুমিয়ে আছে। অচেনা ঢোকার চেষ্টা আটকানোর কেউ নেই।', btn:'Firewall চালু করো'}
+];
+var fault = null, faultIndex = 0, faultSolvedCount = 0;
+
+var $ = function(id){ return document.getElementById(id); };
+var scene = $('scene');
+
+function devOf(p){ return p.split('.')[0]; }
+function portOf(p){ return p.split('.')[1]; }
+function portDef(p){
+  var d = DEVICES[devOf(p)];
+  for(var i=0;i<d.ports.length;i++) if(d.ports[i].id===portOf(p)) return d.ports[i];
+  return null;
+}
+function portLabel(p){
+  var d = DEVICES[devOf(p)], pd = portDef(p);
+  return d.name + ' ' + (pd ? pd.label : portOf(p));
+}
+function connOf(p){
+  for(var i=0;i<connections.length;i++)
+    if(connections[i].a===p || connections[i].b===p) return connections[i];
+  return null;
+}
+function otherEnd(c,p){ return c.a===p ? c.b : c.a; }
+function linked(p,q){
+  var c = connOf(p); return !!c && otherEnd(c,p)===q;
+}
+function linkedToDev(p,dev){
+  var c = connOf(p); return !!c && devOf(otherEnd(c,p))===dev;
+}
+
+/* ================= ডিভাইস বসানো ================= */
+function buildDevices(){
+  var layer = $('deviceLayer'), html = '';
+  Object.keys(DEVICES).forEach(function(key){
+    var d = DEVICES[key];
+    html += '<div class="device" id="dev-'+key+'">'
+      + '<div class="dev-head"><span class="dev-ico">'+ICONS[d.icon]+'</span>'
+      + '<button class="dev-name" data-devinfo="'+key+'" aria-label="'+d.name+' সম্পর্কে জানো"><strong>'+d.name+'</strong><span>'+d.sub+'</span></button>'
+      + '<span class="led off" id="led-'+key+'"></span></div>'
+      + (d.ports.length ? '<div class="ports">' + d.ports.map(function(p){
+          return '<button class="port t-'+p.type+'" id="port-'+key+'-'+p.id+'" data-port="'+key+'.'+p.id+'" aria-label="'+d.name+' '+p.label+' পোর্ট">'+p.label+'<small>'+p.sub+'</small></button>';
+        }).join('') + '</div>' : '')
+      + '<div class="dev-status" id="status-'+key+'"></div></div>';
+  });
+  layer.innerHTML = html;
+  layer.querySelectorAll('[data-port]').forEach(function(b){
+    b.addEventListener('click', function(){ onPortClick(b.getAttribute('data-port')); });
+  });
+  layer.querySelectorAll('[data-devinfo]').forEach(function(b){
+    b.addEventListener('click', function(){ showDeviceInfo(b.getAttribute('data-devinfo')); });
+  });
+}
+
+/* ================= লগ ও ব্যানার ================= */
+function log(msg, cls){
+  var box = $('log'), div = document.createElement('div');
+  if(cls) div.className = cls;
+  div.innerHTML = msg;
+  box.insertBefore(div, box.firstChild);
+  while(box.children.length > 30) box.removeChild(box.lastChild);
+}
+function banner(msg, cls){
+  $('bannerText').innerHTML = msg;
+  $('banner').className = 'banner' + (cls ? ' '+cls : '');
+}
+
+/* ================= তার জোড়া দেওয়ার নিয়ম ================= */
+var TYPE_NAME = {fiber:'Fiber', rj45:'Ethernet (RJ45)', power:'বিদ্যুৎ', usb:'USB'};
+var TYPE_COLOR = {fiber:'#d9a400', rj45:'#2563eb', power:'#dc2626', usb:'#7c3aed'};
+
+function judge(a,b){
+  /* ফেরত: {ok:true, warn:'...'} অথবা {ok:false, why:'...'} */
+  var da=devOf(a), db=devOf(b), pa=portOf(a), pb=portOf(b);
+  var ta=portDef(a).type, tb=portDef(b).type;
+  if(da===db) return {ok:false, why:'একই ডিভাইসের দুই পোর্টে তার লাগালে লুপ তৈরি হবে — ডেটা ঘুরতেই থাকবে, নেটওয়ার্ক জ্যাম হয়ে যাবে।'};
+  if(ta!==tb) return {ok:false, why:'কানেক্টর মিলছে না! একদিকে <b>'+TYPE_NAME[ta]+'</b>, অন্যদিকে <b>'+TYPE_NAME[tb]+'</b> — আকারই আলাদা, ঢুকবেই না। তারের দুই মাথা একই রকম হতে হয়।'};
+
+  var pair = [a,b].sort().join('|');
+  function has(x,y){ return pair === [x,y].sort().join('|'); }
+  function devPair(x,y){ return (da===x&&db===y)||(da===y&&db===x); }
+  var endDevs = ['pc','printer','cctv','nas'];
+
+  if(ta==='power'){
+    if(devPair('power','onu')||devPair('power','router')) return {ok:true};
+    return {ok:false, why:'বিদ্যুতের তার শুধু ONU আর Router-এর PWR পোর্টেই লাগবে।'};
+  }
+  if(ta==='fiber'){
+    if(has('isp.fiber','onu.pon')) return {ok:true};
+    return {ok:false, why:'Fiber তার শুধু ISP পোল থেকে ONU-র PON পোর্টেই যাবে।'};
+  }
+  if(ta==='usb'){
+    if(has('router.usb','printer.usb')) return {ok:true, warn:'USB দিয়ে প্রিন্টার শেয়ার হবে — কিন্তু মনে রেখো, USB দিয়ে ইন্টারনেট যায় না। প্রিন্টারের LAN তার লাগালে সেটাই ভালো পথ।'};
+    return {ok:false, why:'এই USB জোড়াটা কাজের না।'};
+  }
+  /* rj45 */
+  if(has('onu.lan','router.wan')) return {ok:true};
+  if(devPair('onu','pc')) return {ok:true, warn:'নেট চলবে, কিন্তু PC সরাসরি ইন্টারনেটের মুখে পড়ে গেল — Router-এর Firewall আর NAT-এর পাহারা নেই। অফিসের জন্য এটা নিরাপদ পথ না; ONU-র তার Router-এর WAN-এ লাগানোই নিয়ম।'};
+  if(da==='onu'||db==='onu') return {ok:false, why:'ONU-র LAN থেকে তার যাবে শুধু Router-এর WAN-এ। Switch-এ সরাসরি লাগালে কে IP দেবে, কে পাহারা দেবে? ISP একটা মাত্র ঠিকানা দেয় — Router ছাড়া বাকিরা নেট পাবে না।'};
+  if(pa==='wan'||pb==='wan') return {ok:false, why:'WAN হলো বাইরের দরজা — এখানে শুধু ONU থেকে আসা ইন্টারনেটের তার লাগে। ভেতরের ডিভাইস লাগাতে Router-এর LAN পোর্ট ব্যবহার করো।'};
+  if(devPair('router','switch')) return {ok:true};
+  if((da==='router'&&endDevs.indexOf(db)>=0)||(db==='router'&&endDevs.indexOf(da)>=0)) return {ok:true};
+  if((da==='switch'&&endDevs.indexOf(db)>=0)||(db==='switch'&&endDevs.indexOf(da)>=0)){
+    var end = da==='switch'? db : da;
+    if(end==='cctv') return {ok:true, warn:'CCTV PoE পোর্টে লাগালে এক তারেই বিদ্যুৎ + ডেটা পায় — আলাদা অ্যাডাপ্টার লাগল না।'};
+    return {ok:true};
+  }
+  if(endDevs.indexOf(da)>=0 && endDevs.indexOf(db)>=0)
+    return {ok:false, why:'দুটো শেষ-ডিভাইস সরাসরি জোড়া দিলে কে IP ঠিকানা দেবে? মাঝখানে Router বা Switch লাগবে — তারাই ঠিকানা বিলি করে আর ডেটা পৌঁছে দেয়।'};
+  return {ok:false, why:'এই জোড়াটা ঠিক পথ না। ভাবো: ইন্টারনেট ঢুকবে WAN দিয়ে, ছড়াবে LAN/Switch দিয়ে।'};
+}
+
+function onPortClick(p){
+  showPortInfo(p);
+  if(selected === p){ selected = null; refresh(); banner('বাছাই বাতিল। অন্য কোনো পোর্টে ট্যাপ করো।'); return; }
+  if(!selected){
+    var c = connOf(p);
+    if(c){
+      banner('<b>'+portLabel(p)+'</b> পোর্টে ইতিমধ্যে তার লাগানো আছে → <b>'+portLabel(otherEnd(c,p))+'</b>। খুলতে চাইলে নিচের প্যানেল থেকে “তার খুলো” চাপো।','warn');
+      return;
+    }
+    selected = p; refresh();
+    banner('<b>'+portLabel(p)+'</b> বেছেছো। এবার তারের অন্য মাথাটা যেখানে লাগাবে, সেই পোর্টে ট্যাপ করো।');
+    return;
+  }
+  var a = selected, b = p; selected = null;
+  if(connOf(b)){
+    banner('<b>'+portLabel(b)+'</b> পোর্টে ইতিমধ্যে একটা তার আছে — এক পোর্টে একটাই তার ঢোকে। আগে সেটা খুলো, নয়তো অন্য পোর্ট বাছো।','bad');
+    log('✗ '+portLabel(b)+' পোর্ট দখল হয়ে আছে।','bad'); refresh(); return;
+  }
+  var v = judge(a,b);
+  if(!v.ok){
+    banner('হলো না! '+v.why,'bad');
+    log('✗ '+portLabel(a)+' ↔ '+portLabel(b)+' — '+v.why,'bad');
+    refresh(); return;
+  }
+  connections.push({a:a,b:b,type:portDef(a).type});
+  var msg = '✓ তার লাগল: <b>'+portLabel(a)+'</b> ↔ <b>'+portLabel(b)+'</b>';
+  if(v.warn){ banner(msg+'<br>'+v.warn,'warn'); log(msg+'<br>⚠ '+v.warn,'warn'); }
+  else { banner(msg); log(msg,'ok'); }
+  refresh(); showPortInfo(b);
+}
+
+function removeConnection(p){
+  connections = connections.filter(function(c){ return c.a!==p && c.b!==p; });
+  log('তার খুললে: '+portLabel(p),'warn');
+  banner('<b>'+portLabel(p)+'</b>-এর তার খুলে ফেললে। আবার লাগাতে পোর্টে ট্যাপ করো।','warn');
+  refresh();
+}
+
+/* ================= নেটওয়ার্কের অবস্থা ================= */
+function netState(){
+  var onuPower = linkedToDev('onu.pwr','power');
+  var routerPower = linkedToDev('router.pwr','power');
+  var fiberUp = linked('isp.fiber','onu.pon') && onuPower;
+  var wanUp = linked('onu.lan','router.wan') && routerPower && fiberUp;
+  var switchUp = routerPower && DEVICES.switch.ports.some(function(p){ return linkedToDev('switch.'+p.id,'router'); });
+  function endOnline(dev){
+    var p = dev+'.lan'; if(dev==='pc') p='pc.nic';
+    var c = connOf(p); if(!c) return {lan:false,net:false,via:null};
+    var o = otherEnd(c,p), od = devOf(o);
+    if(od==='router' && routerPower) return {lan:true, net:wanUp, via:'Router LAN'};
+    if(od==='switch' && switchUp) return {lan:true, net:wanUp, via:'Switch'};
+    if(od==='onu' && fiberUp) return {lan:true, net:true, via:'সরাসরি ONU (অসুরক্ষিত!)'};
+    return {lan:false, net:false, via:od==='switch'?'Switch (Uplink নেই)':'তার আছে, সিগন্যাল নেই'};
+  }
+  return {
+    onuPower:onuPower, routerPower:routerPower, fiberUp:fiberUp, wanUp:wanUp, switchUp:switchUp,
+    pc:endOnline('pc'), printer:endOnline('printer'), cctv:endOnline('cctv'), nas:endOnline('nas'),
+    phone:{lan:wifiOn&&routerPower, net:wifiOn&&wanUp, via:'WiFi'}
+  };
+}
+function secScore(){
+  return SEC_ITEMS.reduce(function(s,it){ return s + (security[it.id]? it.pts:0); },0);
+}
+
+/* ================= আঁকা ================= */
+function portCenter(p){
+  var el = $('port-'+devOf(p)+'-'+portOf(p));
+  var sr = scene.getBoundingClientRect(), r = el.getBoundingClientRect();
+  return {x:r.left-sr.left+r.width/2, y:r.top-sr.top+r.height/2};
+}
+function devCenter(dev){
+  var el = $('dev-'+dev), sr = scene.getBoundingClientRect(), r = el.getBoundingClientRect();
+  return {x:r.left-sr.left+r.width/2, y:r.top-sr.top+r.height/2};
+}
+function drawCables(){
+  var layer = $('cableLayer'), html='';
+  connections.forEach(function(c){
+    var A0=portCenter(c.a), B0=portCenter(c.b);
+    var dist = Math.hypot(B0.x-A0.x, B0.y-A0.y) || 1;
+    var trim = Math.min(20, dist*0.22);
+    var A={x:A0.x+(B0.x-A0.x)/dist*trim, y:A0.y+(B0.y-A0.y)/dist*trim};
+    var B={x:B0.x-(B0.x-A0.x)/dist*trim, y:B0.y-(B0.y-A0.y)/dist*trim};
+    var sag = Math.max(26, Math.abs(B.x-A.x)*0.22);
+    var d = 'M'+A.x+','+A.y+' C'+A.x+','+(A.y+sag)+' '+B.x+','+(B.y+sag)+' '+B.x+','+B.y;
+    html += '<path class="cable" d="'+d+'" stroke="'+TYPE_COLOR[c.type]+'" stroke-width="'+(c.type==='fiber'?3.4:4.4)+'"/>';
+    html += '<circle class="plug" cx="'+A.x+'" cy="'+A.y+'" r="4" fill="'+TYPE_COLOR[c.type]+'"/>';
+    html += '<circle class="plug" cx="'+B.x+'" cy="'+B.y+'" r="4" fill="'+TYPE_COLOR[c.type]+'"/>';
+  });
+  layer.innerHTML = html;
+}
+function setStatus(dev, ledCls, text, cls){
+  $('led-'+dev).className = 'led '+ledCls;
+  var s = $('status-'+dev); s.textContent = text; s.className = 'dev-status'+(cls?' '+cls:'');
+}
+function refresh(){
+  var st = netState();
+  /* পোর্টের রঙ */
+  document.querySelectorAll('[data-port]').forEach(function(b){
+    var p = b.getAttribute('data-port');
+    b.classList.toggle('connected', !!connOf(p));
+    b.classList.toggle('selected', selected===p);
+  });
+  drawCables();
+  /* LED + অবস্থা */
+  setStatus('isp','on','Fiber লাইন সচল','ok');
+  setStatus('attacker', hackerMode?'warn':'off', hackerMode?'সুযোগ খুঁজছে…':'গাছের আড়ালে', hackerMode?'warn':'');
+  if(!st.onuPower) setStatus('onu','off','বিদ্যুৎ নেই','bad');
+  else if(!linked('isp.fiber','onu.pon')) setStatus('onu','warn','PON আলো লাল — Fiber নেই','warn');
+  else setStatus('onu','on','PON সবুজ — Fiber পেয়েছে','ok');
+  if(!st.routerPower) setStatus('router','off','বিদ্যুৎ নেই','bad');
+  else if(st.wanUp) setStatus('router','on','ইন্টারনেট আছে'+(wifiOn?' • WiFi চালু':''),'ok');
+  else setStatus('router','warn','চালু, কিন্তু ইন্টারনেট নেই','warn');
+  if(st.switchUp) setStatus('switch','on','Uplink পেয়েছে','ok');
+  else if(DEVICES.switch.ports.some(function(p){return connOf('switch.'+p.id);})) setStatus('switch','warn','তার আছে, Uplink নেই','warn');
+  else setStatus('switch','off','কিছু লাগানো নেই','');
+  setStatus('power','on','বিদ্যুৎ আছে','ok');
+  [['pc','PC'],['printer','Printer'],['cctv','CCTV'],['nas','NAS']].forEach(function(x){
+    var s = st[x[0]];
+    if(s.net) setStatus(x[0],'on','অনলাইন ('+s.via+')','ok');
+    else if(s.lan) setStatus(x[0],'warn','ভেতরের নেটে আছে, ইন্টারনেট নেই','warn');
+    else setStatus(x[0],'off', s.via? s.via : 'তার লাগানো নেই', s.via?'warn':'');
+  });
+  if(st.phone.net) setStatus('phone','on','WiFi-তে অনলাইন','ok');
+  else if(st.phone.lan) setStatus('phone','warn','WiFi জুড়েছে, ইন্টারনেট নেই','warn');
+  else setStatus('phone','off', wifiOn?'Router বন্ধ/বিদ্যুৎ নেই':'WiFi বন্ধ','');
+  /* WiFi বোতাম */
+  var wb=$('wifiBtn'); wb.textContent = wifiOn?'চালু':'বন্ধ'; wb.setAttribute('aria-pressed', wifiOn?'true':'false');
+  $('pwWeak').setAttribute('aria-pressed', wifiStrong?'false':'true');
+  $('pwStrong').setAttribute('aria-pressed', wifiStrong?'true':'false');
+  renderMissions(st); renderIP(st); renderSecurity();
+}
+</script>
+<script>
+/* ================= মিশন ও XP ================= */
+var missionDone = {};
+function checkMissions(st){
+  return {
+    power: st.onuPower && st.routerPower,
+    fiber: linked('isp.fiber','onu.pon'),
+    wan: linked('onu.lan','router.wan'),
+    switch: DEVICES.switch.ports.some(function(p){ return linkedToDev('switch.'+p.id,'router'); }),
+    devices: st.pc.lan && st.printer.lan && st.cctv.lan,
+    wifi: wifiOn && wifiStrong,
+    ping: pingDone,
+    secure: secScore() >= 80
+  };
+}
+function renderMissions(st){
+  var done = checkMissions(st), xp = 0;
+  $('missionList').innerHTML = MISSIONS.map(function(m){
+    var d = done[m.id]; if(d) xp += m.xp;
+    if(d && !missionDone[m.id]){ missionDone[m.id]=true; log('মিশন শেষ: <b>'+m.title+'</b> (+'+m.xp+' XP)','ok'); }
+    if(!d) missionDone[m.id]=false;
+    return '<div class="mission'+(d?' done':'')+'"><span class="box">✓</span>'
+      +'<div><div class="mt">'+m.title+'</div><div class="md">'+m.desc+'</div></div>'
+      +'<span class="xp">'+m.xp+' XP</span></div>';
+  }).join('');
+  $('xpText').textContent = xp+' / 100 XP';
+  $('xpFill').style.width = xp+'%';
+  $('levelName').textContent = xp>=100?'নেটওয়ার্ক সিকিউরিটি গার্ড':xp>=70?'নেটওয়ার্ক মিস্ত্রি':xp>=35?'তার-জোড়া শিক্ষানবিশ':'শিক্ষানবিশ';
+}
+
+/* ================= IP টেবিল ================= */
+function renderIP(st){
+  var rows = [
+    ['Router (Gateway)','192.168.1.1', st.routerPower?'চালু':'বিদ্যুৎ নেই'],
+    ['PC','192.168.1.10', st.pc.lan?'DHCP থেকে পেয়েছে':'—'],
+    ['Phone (WiFi)','192.168.1.11', st.phone.lan?'DHCP থেকে পেয়েছে':'—'],
+    ['Printer','192.168.1.20', st.printer.lan?'DHCP থেকে পেয়েছে':'—'],
+    ['CCTV','192.168.1.30', st.cctv.lan?'DHCP থেকে পেয়েছে':'—'],
+    ['NAS / Server','192.168.1.40', st.nas.lan?'DHCP থেকে পেয়েছে':'—']
+  ];
+  $('ipTable').innerHTML = rows.map(function(r){
+    var has = r[2]!=='—' && r[2]!=='বিদ্যুৎ নেই';
+    return '<tr><td>'+r[0]+'</td><td class="mono">'+(has?r[1]:'—')+'</td><td>'+r[2]+'</td></tr>';
+  }).join('');
+}
+
+/* ================= তথ্য প্যানেল ================= */
+function switchTab(name){
+  document.querySelectorAll('.tabs button').forEach(function(b){
+    b.setAttribute('aria-selected', b.getAttribute('data-tab')===name?'true':'false');
+  });
+  ['missions','info','security','ip'].forEach(function(t){
+    $('tab-'+t).classList.toggle('show', t===name);
+  });
+}
+document.querySelectorAll('.tabs button').forEach(function(b){
+  b.addEventListener('click', function(){ switchTab(b.getAttribute('data-tab')); });
+});
+var RISK_TXT = {high:'ঝুঁকি: বেশি', med:'ঝুঁকি: মাঝারি', low:'ঝুঁকি: কম'};
+function showPortInfo(p){
+  var info = portInfo(devOf(p), portOf(p)), c = connOf(p);
+  $('infoTitle').textContent = info.title;
+  $('infoBody').innerHTML =
+    '<span class="risk '+info.risk+'">'+RISK_TXT[info.risk]+'</span>'
+    + '<dl class="kv"><dt>পুরো নাম</dt><dd>'+info.full+'</dd>'
+    + '<dt>Speed</dt><dd>'+info.speed+'</dd>'
+    + '<dt>কাজ</dt><dd>'+info.use+'</dd></dl>'
+    + '<p><strong>হ্যাকারের চোখে:</strong> '+info.riskText+'</p>'
+    + (c ? '<p class="small">এখন জোড়া আছে: <b>'+portLabel(otherEnd(c,p))+'</b></p>'
+         + '<button class="btn danger" id="unplugBtn">এই তারটা খুলো</button>'
+       : '<p class="small muted">এখন খালি আছে। তার লাগাতে এই পোর্টে ট্যাপ করে অন্য প্রান্তের পোর্টে ট্যাপ করো।</p>');
+  switchTab('info');
+  var ub = $('unplugBtn');
+  if(ub) ub.addEventListener('click', function(){ removeConnection(p); showPortInfo(p); });
+}
+function showDeviceInfo(key){
+  var d = DEVICES[key];
+  $('infoTitle').textContent = d.name;
+  $('infoBody').innerHTML = '<p>'+d.desc+'</p>'
+    + (d.ports.length
+      ? '<p class="small muted">এর পোর্টগুলো: <b>'+d.ports.map(function(p){return p.label;}).join(', ')+'</b> — যেকোনো পোর্টে ট্যাপ করলে তার বিস্তারিত জানবে আর তার লাগাতে পারবে।</p>'
+      : '<p class="small muted">এর কোনো তারের পোর্ট নেই।</p>');
+  switchTab('info');
+}
+
+/* ================= নিরাপত্তা ================= */
+function renderSecurity(){
+  var score = secScore();
+  $('scoreNum').textContent = score;
+  var fill = $('scoreFill');
+  fill.style.width = score+'%';
+  fill.style.background = score>=80?'var(--ok)':score>=50?'#f59e0b':'var(--danger)';
+  $('scoreVerdict').textContent = score>=80?'হ্যাকারের জন্য বেশ কঠিন!':score>=50?'কিছু ফাঁক এখনো খোলা।':'দরজা-জানালা সব খোলা!';
+  $('secList').innerHTML = SEC_ITEMS.map(function(it){
+    var fixed = security[it.id];
+    return '<div class="sec-row"><div class="grow"><div class="st">'
+      + (fixed?'✓ ':'⚠ ') + it.title + ' <span class="muted small">(+'+it.pts+')</span></div>'
+      + '<div class="sd">'+it.desc+'</div></div>'
+      + (fixed ? '<span class="risk low">ঠিক করা হয়েছে</span>'
+               : '<button class="btn" data-fix="'+it.id+'">'+it.btn+'</button>')
+      + '</div>';
+  }).join('');
+  $('secList').querySelectorAll('[data-fix]').forEach(function(b){
+    b.addEventListener('click', function(){ fixSecurity(b.getAttribute('data-fix')); });
+  });
+}
+function fixSecurity(id){
+  if(id==='firmware' && !netState().wanUp){
+    banner('Firmware আপডেট করতে আগে ইন্টারনেট চালু করো — Router অনলাইন না হলে আপডেট নামবে কোথা থেকে?','warn');
+    log('⚠ Firmware আপডেট আটকে গেল: ইন্টারনেট নেই।','warn'); return;
+  }
+  security[id] = true;
+  if(id==='wifi'){ wifiStrong = true; if(!wifiOn) wifiOn = true; }
+  var it = SEC_ITEMS.filter(function(x){return x.id===id;})[0];
+  log('ঠিক করলে: <b>'+it.title+'</b> (+'+it.pts+' স্কোর)','ok');
+  banner('ভালো কাজ! নিরাপত্তা স্কোর এখন <b>'+secScore()+'/100</b>।');
+  refresh();
+}
+function openDoors(){
+  var d = [];
+  if(!security.telnet) d.push('Telnet (23)');
+  if(!security.rdp) d.push('RDP (3389)');
+  if(!security.ftp) d.push('FTP (21)');
+  if(!security.portfw) d.push('CCTV Port Forwarding');
+  if(!security.admin) d.push('Default Admin password');
+  if(!security.wifi) d.push('দুর্বল WiFi password');
+  if(!security.wps) d.push('WPS');
+  return d;
+}
+$('scanBtn').addEventListener('click', function(){
+  var ports = [
+    [21,'FTP',!security.ftp],[22,'SSH',true],[23,'Telnet',!security.telnet],
+    [53,'DNS',false],[80,'HTTP (Admin প্যানেল)',!security.admin],
+    [443,'HTTPS',true],[3389,'RDP',!security.rdp],[8080,'CCTV ওয়েব',!security.portfw]
+  ];
+  $('scanResult').innerHTML = 'স্ক্যান চলছে… (নিজের নেটওয়ার্কে অনুমতি নিয়ে করা হচ্ছে)';
+  var i = 0, out = '<table><thead><tr><th class="mono">পোর্ট</th><th>সার্ভিস</th><th>অবস্থা</th></tr></thead><tbody>';
+  var timer = setInterval(function(){
+    if(i>=ports.length){
+      clearInterval(timer);
+      $('scanResult').innerHTML = out+'</tbody></table><p>হ্যাকার ঠিক এই তালিকাটাই দেখতে পায়। <b>খোলা</b> মানেই সেই দরজায় টোকা দেওয়া যাবে — পেছনের সার্ভিস দুর্বল হলেই ঢুকে পড়বে। SSH (22) আর HTTPS (443) দরকারি বলে খোলা, তবে শক্ত password/Key দিয়ে পাহারা দিতে হয়।</p>';
+      log('Port Scan শেষ — খোলা দরজা: '+ports.filter(function(p){return p[2];}).map(function(p){return p[0];}).join(', '),'warn');
+      return;
+    }
+    var p = ports[i++];
+    out += '<tr><td class="mono">'+p[0]+'</td><td>'+p[1]+'</td><td>'+(p[2]?'<span class="risk high">খোলা</span>':'<span class="risk low">বন্ধ</span>')+'</td></tr>';
+    $('scanResult').innerHTML = out+'</tbody></table>';
+  }, 260);
+});
+
+/* প্যাকেট অ্যানিমেশন */
+function animatePacket(points, bad, done){
+  var pkt = $('packet');
+  pkt.setAttribute('class', bad?'bad':'');
+  pkt.style.display = 'block';
+  var seg = 0;
+  function step(){
+    if(seg >= points.length-1){ pkt.style.display='none'; if(done) done(); return; }
+    var A = points[seg], B = points[seg+1], t0 = null, dur = 420;
+    function frame(ts){
+      if(!t0) t0 = ts;
+      var t = Math.min(1,(ts-t0)/dur);
+      pkt.setAttribute('cx', A.x+(B.x-A.x)*t);
+      pkt.setAttribute('cy', A.y+(B.y-A.y)*t - Math.sin(t*Math.PI)*14);
+      if(t<1) requestAnimationFrame(frame);
+      else { seg++; step(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  step();
+}
+$('attackBtn').addEventListener('click', function(){
+  if(!hackerMode) toggleHacker(true);
+  switchTab('security');
+  var score = secScore(), doors = openDoors();
+  var path = [devCenter('attacker'), devCenter('router')];
+  log('হ্যাকার আক্রমণ শুরু করেছে…','bad');
+  animatePacket(path, true, function(){
+    if(score >= 80){
+      $('dev-router').classList.add('glow-ok');
+      setTimeout(function(){$('dev-router').classList.remove('glow-ok');},1800);
+      banner('আক্রমণ ঠেকানো গেছে! Firewall আর শক্ত password হ্যাকারকে ফিরিয়ে দিল। স্কোর '+score+'/100।');
+      log('হ্যাকার ঢুকতে পারল না — সব প্রধান ফাঁক বন্ধ, Firewall পাহারায়।','ok');
+    } else if(score >= 50){
+      $('dev-router').classList.add('glow-bad');
+      setTimeout(function(){$('dev-router').classList.remove('glow-bad');},1800);
+      banner('⚠ হ্যাকার কিছুটা এগিয়েছে! এখনো খোলা: <b>'+doors.join(', ')+'</b>। স্কোর '+score+'/100 — ৮০-এর উপরে নাও।','warn');
+      log('⚠ হ্যাকার আংশিক সফল। খোলা ফাঁক: '+doors.join(', '),'warn');
+      animatePacket([devCenter('router'), devCenter('cctv')], true, null);
+    } else {
+      $('dev-router').classList.add('glow-bad');
+      setTimeout(function(){$('dev-router').classList.remove('glow-bad');},2400);
+      banner('হ্যাকার ঢুকে গেছে! খোলা ফাঁক: <b>'+doors.join(', ')+'</b>। সে এখন CCTV দেখতে পারে, NAS-এর ফাইলে হাত দিতে পারে। নিরাপত্তা ট্যাব থেকে ফাঁকগুলো বন্ধ করো।','bad');
+      log('হ্যাকার ভেতরে! কারণ: '+doors.join(', '),'bad');
+      animatePacket([devCenter('router'), devCenter('nas')], true, function(){
+        animatePacket([devCenter('router'), devCenter('cctv')], true, null);
+      });
+    }
+  });
+});
+$('secResetBtn').addEventListener('click', function(){
+  Object.keys(security).forEach(function(k){ security[k]=false; });
+  wifiStrong = false;
+  $('scanResult').innerHTML = '';
+  log('নিরাপত্তা আবার অসুরক্ষিত অবস্থায় ফেরত নিলে — অনুশীলন শুরু।','warn');
+  refresh();
+});
+</script>
+<script>
+/* ================= Ping Test ================= */
+function pcPath(){
+  /* PC থেকে ISP পর্যন্ত পোর্টের ক্রম */
+  var c = connOf('pc.nic'); if(!c) return null;
+  var o = otherEnd(c,'pc.nic'), od = devOf(o);
+  var path = ['pc.nic', o];
+  if(od==='onu'){ path.push('onu.pon','isp.fiber'); return path; }
+  if(od==='switch'){
+    var up = null;
+    DEVICES.switch.ports.forEach(function(p){
+      var cc = connOf('switch.'+p.id);
+      if(cc && devOf(otherEnd(cc,'switch.'+p.id))==='router') up = 'switch.'+p.id;
+    });
+    if(!up) return path;
+    path.push(up, otherEnd(connOf(up),up));
+  }
+  if(linked('onu.lan','router.wan')) path.push('router.wan','onu.lan','onu.pon','isp.fiber');
+  else if(connOf('router.wan')) path.push('router.wan');
+  return path;
+}
+$('pingBtn').addEventListener('click', function(){
+  var st = netState();
+  if(!connOf('pc.nic')){
+    banner('Ping যাবে কোথা দিয়ে? PC-তে তো তারই লাগানো নেই। আগে PC-র LAN পোর্ট Switch বা Router-এ লাগাও।','bad');
+    log('✗ Ping ব্যর্থ: PC-তে তার নেই।','bad'); return;
+  }
+  if(!st.pc.lan){
+    var why = !st.routerPower ? 'Router-এ বিদ্যুৎ নেই, তাই কেউ IP ঠিকানা দিচ্ছে না।'
+      : !st.switchUp && linkedToDev('pc.nic','switch') ? 'PC Switch-এ লাগানো, কিন্তু Switch-এর Uplink (Router পর্যন্ত তার) নেই।'
+      : 'PC তার পেয়েছে কিন্তু সিগন্যাল পাচ্ছে না — মাঝপথে কোথাও ছেঁড়া।';
+    banner('Ping ব্যর্থ। '+why,'bad');
+    log('✗ Ping ব্যর্থ: '+why,'bad'); return;
+  }
+  var path = pcPath();
+  var points = path.map(portCenter);
+  log('▶ Ping পাঠানো হচ্ছে: PC (192.168.1.10) → Gateway (192.168.1.1) → ইন্টারনেট…');
+  banner('প্যাকেট রওনা দিল… কোন কোন ডিভাইস পার হচ্ছে দেখো।');
+  animatePacket(points, false, function(){
+    if(st.pc.net){
+      pingDone = true;
+      animatePacket(points.slice().reverse(), false, function(){
+        banner('✓ Ping সফল! <b>4 sent, 4 received, 0% loss</b> — PC থেকে ইন্টারনেট পর্যন্ত পুরো রাস্তা ঠিক আছে।');
+        log('✓ Ping সফল: PC → '+(st.pc.via)+' → Router (NAT) → ONU → ISP → ইন্টারনেট, উত্তর ফিরে এলো। 0% loss।','ok');
+        refresh();
+      });
+    } else {
+      banner('⚠ Gateway পর্যন্ত Ping গেছে (ভেতরের নেট ঠিক আছে), কিন্তু ইন্টারনেটে যাচ্ছে না। সমস্যা Router-এর বাইরের দিকে: WAN তার, ONU, Fiber — এই তিনটা দেখো।','warn');
+      log('⚠ Ping: Gateway সাড়া দিয়েছে, ইন্টারনেট দেয়নি। সমস্যা WAN/ONU/Fiber-এর দিকে।','warn');
+    }
+  });
+});
+
+/* ================= কন্ট্রোল ================= */
+$('wifiBtn').addEventListener('click', function(){
+  wifiOn = !wifiOn;
+  if(wifiOn && !netState().routerPower)
+    banner('WiFi চালু করলে, কিন্তু Router-এ বিদ্যুৎ নেই — সিগন্যাল আসবে কোথা থেকে? আগে Power Strip থেকে Router-এর PWR-এ তার লাগাও।','warn');
+  else if(wifiOn && !wifiStrong)
+    banner('WiFi চালু হলো, কিন্তু password এখনো <b>12345678</b> — হ্যাকারের জন্য এটা খোলা দরজা। শক্ত password দাও।','warn');
+  else if(wifiOn) banner('WiFi চালু, শক্ত password দেওয়া — Phone অনলাইন হতে পারবে।');
+  else banner('WiFi বন্ধ করলে। Phone/Laptop এখন অফলাইন।','warn');
+  log('WiFi '+(wifiOn?'চালু':'বন্ধ')+' করলে।', wifiOn?'ok':'warn');
+  refresh();
+});
+$('pwWeak').addEventListener('click', function(){
+  wifiStrong = false; security.wifi = false;
+  banner('Password আবার দুর্বল (12345678) করে দিলে — হ্যাকার খুশি।','warn'); refresh();
+});
+$('pwStrong').addEventListener('click', function(){
+  wifiStrong = true; security.wifi = true;
+  banner('শক্ত password দেওয়া হলো — লম্বা, অনুমান করা কঠিন। WiFi এখন অনেক নিরাপদ।');
+  log('WiFi-তে শক্ত password দিলে।','ok'); refresh();
+});
+function toggleHacker(force){
+  hackerMode = (typeof force==='boolean') ? force : !hackerMode;
+  scene.classList.toggle('night', hackerMode);
+  var b = $('hackerBtn');
+  b.setAttribute('aria-pressed', hackerMode?'true':'false');
+  b.textContent = hackerMode ? 'দিনের আলোয় ফিরো' : 'হ্যাকারের চোখে দেখো';
+  if(hackerMode){
+    switchTab('security');
+    banner('রাত নেমেছে। গাছের আড়ালের হ্যাকার এখন তোমার নেটওয়ার্কের খোলা দরজা খুঁজছে — নিরাপত্তা ট্যাবে Port Scan চালিয়ে দেখো সে কী দেখে।','warn');
+    log('হ্যাকারের চোখে মোড চালু।','warn');
+  } else {
+    banner('দিনের আলো ফিরল। তার জোড়া দেওয়ার কাজে ফিরে যাও।');
+  }
+  refresh();
+}
+$('hackerBtn').addEventListener('click', function(){ toggleHacker(); });
+
+var CANONICAL = [
+  ['power.s1','onu.pwr'],['power.s2','router.pwr'],['isp.fiber','onu.pon'],
+  ['onu.lan','router.wan'],['router.lan1','switch.p1'],['switch.p2','pc.nic'],
+  ['switch.p3','printer.lan'],['switch.p4','cctv.lan'],['switch.p5','nas.lan']
+];
+function buildCanonical(){
+  connections = CANONICAL.map(function(p){ return {a:p[0], b:p[1], type:portDef(p[0]).type}; });
+  selected = null;
+}
+$('demoBtn').addEventListener('click', function(){
+  buildCanonical(); wifiOn = true;
+  banner('সঠিক সাজানো বসিয়ে দিলাম: বিদ্যুৎ → Fiber → ONU → Router-এর WAN → LAN থেকে Switch → সবার কাছে। এবার একটা একটা তার খুলে দেখো কী ভাঙে, তারপর নিজে আবার লাগাও।');
+  log('নমুনা সাজানো বসানো হলো।','ok');
+  refresh();
+});
+$('resetBtn').addEventListener('click', function(){
+  connections = []; selected = null; wifiOn = false; pingDone = false; fault = null;
+  $('challengeBox').className = 'challenge';
+  banner('সব তার খুলে ফেললে। আবার শুরু: Power Strip থেকে ONU আর Router-এ বিদ্যুৎ দাও।','warn');
+  log('সব তার খোলা হলো — নতুন করে শুরু।','warn');
+  refresh();
+});
+
+/* ================= সমস্যা ধরো Challenge ================= */
+var FAULTS = [
+ {title:'অভিযোগ: “PC-তে নেট নেই, কিন্তু Phone-এ WiFi চলছে!”',
+  hint:'WiFi চলছে মানে Router আর ইন্টারনেট ঠিক আছে। সমস্যা শুধু PC-র রাস্তায় — PC থেকে Switch পর্যন্ত তারটা দেখো।',
+  make:function(){ connections = connections.filter(function(c){ return c.a!=='pc.nic' && c.b!=='pc.nic'; }); },
+  check:function(st){ return st.pc.net; },
+  fail:'PC এখনো অনলাইন না। PC-র LAN পোর্ট থেকে তার Switch/Router পর্যন্ত গেছে কিনা দেখো।'},
+ {title:'অভিযোগ: “সারা অফিসে নেট নেই, Router-এর আলো জ্বলছে!”',
+  hint:'Router-এ বিদ্যুৎ আছে। ভেতরের নেট চললেও বাইরে যাওয়া যাচ্ছে না — WAN দিকের তারটা দেখো।',
+  make:function(){ connections = connections.filter(function(c){ return !(c.a==='onu.lan'||c.b==='onu.lan'); }); },
+  check:function(st){ return st.wanUp; },
+  fail:'এখনো ইন্টারনেট আসছে না। ONU-র LAN থেকে Router-এর WAN পর্যন্ত রাস্তাটা পুরো আছে কিনা দেখো।'},
+ {title:'অভিযোগ: “Router-এর কোনো আলোই জ্বলছে না!”',
+  hint:'আলো নেই মানে সবার আগে বিদ্যুৎ। অ্যাডাপ্টার আর সকেট দেখো।',
+  make:function(){ connections = connections.filter(function(c){ return !(c.a==='router.pwr'||c.b==='router.pwr'); }); },
+  check:function(st){ return st.routerPower && st.wanUp; },
+  fail:'Router এখনো পুরোপুরি চালু হয়নি। Power Strip থেকে PWR পোর্টে তার গেছে কিনা দেখো।'},
+ {title:'অভিযোগ: “WiFi-এর নামই দেখা যাচ্ছে না!”',
+  hint:'তারওয়ালা ডিভাইস চলছে, শুধু বাতাসের সিগন্যাল নেই। নিচের WiFi বোতামটা দেখো।',
+  make:function(){ wifiOn = false; },
+  check:function(st){ return wifiOn && st.phone.net; },
+  fail:'Phone এখনো WiFi পায়নি। WiFi চালু আছে কিনা, Router অনলাইন কিনা দেখো।'},
+ {title:'অভিযোগ: “CCTV ক্যামেরা অফলাইন, বাকি সব চলছে!”',
+  hint:'শুধু ক্যামেরাটাই বাদ। Switch থেকে ক্যামেরা পর্যন্ত তারটা খুঁজো — PoE পোর্টে লাগালে বিদ্যুৎও পাবে।',
+  make:function(){ connections = connections.filter(function(c){ return c.a!=='cctv.lan' && c.b!=='cctv.lan'; }); },
+  check:function(st){ return st.cctv.net; },
+  fail:'CCTV এখনো অনলাইন না। ক্যামেরার LAN পোর্ট Switch-এ জোড়া আছে কিনা দেখো।'}
+];
+$('faultBtn').addEventListener('click', function(){
+  buildCanonical(); wifiOn = true; wifiStrong = true; security.wifi = true;
+  fault = FAULTS[faultIndex % FAULTS.length]; faultIndex++;
+  fault.make();
+  $('challengeTitle').textContent = 'সমস্যা ধরো — তুমিই মিস্ত্রি';
+  $('challengeText').innerHTML = '<b>'+fault.title+'</b><br>আগে ঠিকঠাক নেটওয়ার্ক বসিয়ে দিয়েছি, তারপর একটা গণ্ডগোল করেছি। ডিভাইসের আলো আর অবস্থা দেখে খুঁজে বের করে ঠিক করো।';
+  $('challengeBox').className = 'challenge show';
+  banner('Challenge শুরু! অভিযোগটা পড়ো, তারপর ডিভাইসগুলোর আলো দেখে সমস্যা খুঁজো।','warn');
+  log('Challenge: '+fault.title,'warn');
+  refresh();
+  $('challengeBox').scrollIntoView({behavior:'smooth', block:'nearest'});
+});
+$('hintBtn').addEventListener('click', function(){
+  if(fault) banner('ইঙ্গিত: '+fault.hint,'warn');
+});
+$('checkFaultBtn').addEventListener('click', function(){
+  if(!fault) return;
+  if(fault.check(netState())){
+    faultSolvedCount++;
+    banner('ঠিক ধরেছো! সমস্যা মিটেছে। মিস্ত্রি হিসেবে তুমি পাস। আরেকটা Challenge নিতে “সমস্যা ধরো” আবার চাপো।');
+    log('Challenge সমাধান ('+faultSolvedCount+'টা মোট)।','ok');
+    fault = null; $('challengeBox').className = 'challenge';
+  } else {
+    banner('এখনো ঠিক হয়নি। '+fault.fail,'bad');
+    log('✗ Challenge যাচাই: এখনো সমস্যা আছে।','bad');
+  }
+  refresh();
+});
+$('quitFaultBtn').addEventListener('click', function(){
+  fault = null; $('challengeBox').className = 'challenge';
+  banner('Challenge ছেড়ে দিলে। “সঠিক সাজানো দেখাও” চাপলে পুরো নেটওয়ার্ক আবার ঠিক হয়ে যাবে।','warn');
+});
+
+/* ================= DNS ================= */
+var DNS_TABLE = {'office.test':'203.0.113.10','school.test':'203.0.113.20','bazaar.test':'203.0.113.30'};
+$('dnsBtn').addEventListener('click', function(){
+  var name = $('dnsSelect').value, st = netState();
+  if(!st.wanUp){
+    $('dnsResult').innerHTML = '<span class="risk high">ব্যর্থ</span> ইন্টারনেটই নেই — DNS সার্ভারের কাছে প্রশ্ন যাবে কীভাবে? আগে WAN পর্যন্ত রাস্তা ঠিক করো।';
+    return;
+  }
+  $('dnsResult').innerHTML = 'প্রশ্ন যাচ্ছে: “<b>'+name+'</b>-এর IP কত?” …';
+  setTimeout(function(){
+    $('dnsResult').innerHTML = 'DNS উত্তর দিল: <b>'+name+'</b> → <span class="mono"><b>'+DNS_TABLE[name]+'</b></span> (উদাহরণের ঠিকানা)<br>'
+      + '<span class="muted">এবার ব্রাউজার ওই IP-তে গিয়ে পোর্ট 443-এ টোকা দেবে। নামটা মানুষের জন্য, IP-টাই আসল ঠিকানা। হ্যাকার DNS ভেজাল করতে পারলে তোমাকে ভুয়া সাইটে পাঠিয়ে দিতে পারে — তাই HTTPS-এর তালা দেখা জরুরি।</span>';
+    log('DNS Lookup: '+name+' → '+DNS_TABLE[name],'ok');
+  }, 650);
+});
+
+/* ================= নম্বর পোর্ট গাইড ================= */
+function renderLPorts(){
+  $('lportGrid').innerHTML = LPORTS.map(function(p,i){
+    return '<button class="lport" data-lport="'+i+'"><div class="num">'+p.num+'</div>'
+      + '<div class="svc">'+p.svc+'</div><div class="proto">'+p.proto+'</div>'
+      + '<span class="risk '+p.risk+'" style="margin-top:6px">'+RISK_TXT[p.risk]+'</span></button>';
+  }).join('');
+  $('lportGrid').querySelectorAll('[data-lport]').forEach(function(b){
+    b.addEventListener('click', function(){ showLPort(+b.getAttribute('data-lport')); });
+  });
+  showLPort(5); /* Telnet দিয়ে শুরু */
+}
+function showLPort(i){
+  var p = LPORTS[i];
+  document.querySelectorAll('.lport').forEach(function(el,j){ el.classList.toggle('sel', i===j); });
+  $('lportDetail').innerHTML =
+    '<h3 style="font-size:22px">পোর্ট '+p.num+' — '+p.svc+' <span class="muted small">('+p.proto+')</span> '
+    + '<span class="risk '+p.risk+'">'+RISK_TXT[p.risk]+'</span></h3>'
+    + '<p><strong>কাজ কী:</strong> '+p.what+'</p>'
+    + '<p><strong>হ্যাকার কী করে:</strong> '+p.hacker+'</p>'
+    + '<p><strong>তুমি কী করবে:</strong> '+p.fix+'</p>';
+}
+
+/* ================= শুরু ================= */
+buildDevices();
+renderLPorts();
+refresh();
+log('স্বাগতম, মিস্ত্রি! প্রথম কাজ: Power Strip থেকে ONU আর Router-এ বিদ্যুৎ দাও।');
+window.addEventListener('resize', drawCables);
+document.addEventListener('keydown', function(e){
+  if(e.key==='Escape' && selected){ selected=null; refresh(); banner('বাছাই বাতিল।'); }
+});
+</script>
+</body>
+</html>
